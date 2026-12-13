@@ -5,9 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Uni — UCSM Ingeniería Civil</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Syne:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- pdf.js y Chart.js se cargan bajo demanda con loadScript() (ver script principal) -->
 <!-- Firebase -->
 <script type="module">
 import { initializeApp }                        from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
@@ -47,50 +46,54 @@ onAuthStateChanged(auth, user => {
 });
 </script>
 <style>
-/* ═══════════════════════════════════════════
-   DESIGN TOKENS
-═══════════════════════════════════════════ */
+/* Paleta Uni UCSM */
 :root {
-  /* Navy palette */
-  --n0: #08121e; --n1: #0c1829; --n2: #111f34; --n3: #172840; --n4: #1e3350;
-  /* UCSM Red */
-  --red: #c01828; --red-dim: rgba(192,24,40,.1); --red-b: rgba(192,24,40,.22);
-  /* Gold accent */
-  --gold: #c8a060; --gold-2: #a8803a; --gold-dim: rgba(200,160,96,.1); --gold-b: rgba(200,160,96,.22);
-  /* Semantic colors */
-  --blue: #4fa8ff; --blue-dim: rgba(79,168,255,.1); --blue-b: rgba(79,168,255,.2);
-  --green: #46c87e; --green-dim: rgba(70,200,126,.1); --green-b: rgba(70,200,126,.2);
-  --amber: #f0a840; --amber-dim: rgba(240,168,64,.1);
-  --danger: #ff5555; --danger-dim: rgba(255,85,85,.1);
-  --purple: #9d86f0;
-  /* Text */
-  --t1: #ede6d8; --t2: rgba(237,230,216,.6); --t3: rgba(237,230,216,.28); --t4: rgba(237,230,216,.1);
-  /* Surfaces */
-  --s0: rgba(255,255,255,.02); --s1: rgba(255,255,255,.04); --s2: rgba(255,255,255,.07);
-  /* Borders */
-  --b0: rgba(255,255,255,.05); --b1: rgba(255,255,255,.1); --b2: rgba(200,160,96,.2);
-  /* Radius */
-  --r: 14px; --rm: 10px; --rs: 7px; --rxs: 5px;
-  /* Sidebar width */
+  color-scheme: dark;
+  --navy: #14213D;
+  --ucsm-red: #C8102E;
+  --ucsm-amber: #F2B705;
+  --sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --n0: light-dark(#F5F6F8, #0E131D);
+  --n1: light-dark(#FFFFFF, #141B28);
+  --n2: light-dark(#FFFFFF, #18202E);
+  --n3: light-dark(#EEF2F7, #1F2939);
+  --n4: light-dark(#E4E9F0, #263246);
+  --t1: light-dark(#14213D, #EEF2F8);
+  --t2: light-dark(#4A5568, #AAB6C9);
+  --t3: light-dark(#5E6A7D, #96A3B8);
+  --t4: light-dark(rgba(20,33,61,.08), rgba(238,242,248,.1));
+  --s0: light-dark(rgba(20,33,61,.02), rgba(255,255,255,.02));
+  --s1: light-dark(rgba(20,33,61,.045), rgba(255,255,255,.045));
+  --s2: light-dark(rgba(20,33,61,.08), rgba(255,255,255,.08));
+  --b0: light-dark(#E1E5EC, #2A3649);
+  --b1: light-dark(#CBD3DE, #3A4A63);
+  --b2: light-dark(#9AA7B9, #5A6C8A);
+  --red: var(--ucsm-red);
+  --red-dim: light-dark(#FBE9EB, #391B28);
+  --red-b: light-dark(#EAC3CB, #653246);
+  --gold: light-dark(#805900, var(--ucsm-amber));
+  --gold-2: light-dark(#6E4B00, #D9A404);
+  --gold-dim: light-dark(#FDF3E1, #31291B);
+  --gold-b: light-dark(#E7D3A7, #604C27);
+  --blue: light-dark(#245FC8, #8CB5FF);
+  --blue-dim: light-dark(#EAF1FD, #22324D);
+  --blue-b: light-dark(#C4D7F9, #3A5278);
+  --green: light-dark(#17613F, #65D7A0);
+  --green-dim: light-dark(#E6F2EC, #19352B);
+  --green-b: light-dark(#BCDBCC, #2F5E4B);
+  --amber: light-dark(#8A5006, var(--ucsm-amber));
+  --amber-dim: var(--gold-dim);
+  --danger: light-dark(#B4232F, #FF7D8E);
+  --danger-dim: var(--red-dim);
+  --purple: light-dark(#6549BE, #B8A6F5);
+  --shadow: 0 1px 2px light-dark(rgba(15,27,51,.06), rgba(0,0,0,.22)),
+            0 8px 24px -16px light-dark(rgba(15,27,51,.25), rgba(0,0,0,.6));
+  --r: 12px; --rm: 10px; --rs: 8px; --rxs: 5px;
   --sw: 224px;
 }
-
-/* ═══════════════════════════════════════════
-   LIGHT MODE
-═══════════════════════════════════════════ */
-[data-theme="light"] {
-  --n0: #f0f2f5; --n1: #ffffff; --n2: #f7f8fa; --n3: #eef0f4; --n4: #e4e7ed;
-  --t1: #1a2233; --t2: rgba(26,34,51,.65); --t3: rgba(26,34,51,.35); --t4: rgba(26,34,51,.08);
-  --s0: rgba(0,0,0,.02); --s1: rgba(0,0,0,.03); --s2: rgba(0,0,0,.06);
-  --b0: rgba(0,0,0,.07); --b1: rgba(0,0,0,.12); --b2: rgba(150,100,30,.25);
-  --gold: #9a6f20; --gold-2: #7a5210; --gold-dim: rgba(154,111,32,.1); --gold-b: rgba(154,111,32,.2);
-  --blue: #1a7fd4; --blue-dim: rgba(26,127,212,.1); --blue-b: rgba(26,127,212,.2);
-  --green: #1a9655; --green-dim: rgba(26,150,85,.1); --green-b: rgba(26,150,85,.2);
-  --amber: #c07010; --amber-dim: rgba(192,112,16,.1);
-  --danger: #d93030; --danger-dim: rgba(217,48,48,.08);
-  --red: #b01020; --red-dim: rgba(176,16,32,.08); --red-b: rgba(176,16,32,.18);
-  --purple: #6d50d0;
-}
+:root[data-theme="light"] { color-scheme: light }
+:root[data-theme="dark"], :root[data-theme="ucsm"] { color-scheme: dark }
 
 /* ─── Theme toggle button ─── */
 .theme-toggle {
@@ -113,33 +116,20 @@ onAuthStateChanged(auth, user => {
 [data-theme="light"] .theme-toggle-switch { background: var(--gold-dim); border-color: var(--gold-b) }
 [data-theme="light"] .theme-toggle-switch::after { transform: translateX(16px); background: var(--gold) }
 
-/* ═══════════════════════════════════════════
-   TEMA UCSM OFICIAL (FASE 3)
-═══════════════════════════════════════════ */
+/* Tema UCSM oficial */
 [data-theme="ucsm"] {
-  --n0: #0e0816; --n1: #150f22; --n2: #1c1430; --n3: #231a3a; --n4: #2c2248;
-  --t1: #f5f0ff; --t2: rgba(245,240,255,.65); --t3: rgba(245,240,255,.32); --t4: rgba(245,240,255,.1);
-  --s0: rgba(192,24,40,.03); --s1: rgba(192,24,40,.06); --s2: rgba(192,24,40,.11);
-  --b0: rgba(192,24,40,.12); --b1: rgba(192,24,40,.22); --b2: rgba(192,24,40,.38);
-  --red: #e02030; --red-dim: rgba(224,32,48,.12); --red-b: rgba(224,32,48,.28);
-  --gold: #e8b860; --gold-2: #c89840; --gold-dim: rgba(232,184,96,.1); --gold-b: rgba(232,184,96,.22);
-  --blue: #6db8ff; --blue-dim: rgba(109,184,255,.1); --blue-b: rgba(109,184,255,.2);
-  --green: #52d48a; --green-dim: rgba(82,212,138,.1); --green-b: rgba(82,212,138,.2);
-  --amber: #f5b840; --amber-dim: rgba(245,184,64,.1);
-  --danger: #ff6060; --danger-dim: rgba(255,96,96,.1);
-  --purple: #b09cf0;
+  --n0: #100E18; --n1: #181424; --n2: #1F192B; --n3: #2A2237; --n4: #352B46;
+  --b0: #3A2E4B; --b1: #4C3C5F; --b2: #6F5275;
+  --t1: #F5F0FF; --t2: #C1B5D0; --t3: #A89AB8;
+  --red-dim: #412135; --red-b: #71384C;
 }
-[data-theme="ucsm"] .t-emblem { background: var(--red) }
-[data-theme="ucsm"] .splash-emblem { background: var(--red) }
-[data-theme="ucsm"] .s-item.active { background: rgba(192,24,40,.14); border-left-color: var(--red) }
-[data-theme="ucsm"] .topbar { border-bottom-color: rgba(192,24,40,.2) }
-[data-theme="ucsm"] .s-pfill { background: linear-gradient(90deg, var(--red), var(--gold)) }
+[data-theme="ucsm"] .topbar { border-bottom-color: var(--red-b) }
 
 /* ─── Theme palette buttons ─── */
 .theme-palette-btn {
   display: flex; align-items: center; gap: 6px; background: var(--s1);
   border: 1.5px solid var(--b0); border-radius: var(--rs); padding: 6px 10px;
-  cursor: pointer; font-family: 'Syne', sans-serif; font-size: 11px; color: var(--t2);
+  cursor: pointer; font-family: var(--sans); font-size: 11px; color: var(--t2);
   transition: all .18s;
 }
 .theme-palette-btn:hover { background: var(--s2); border-color: var(--b1) }
@@ -154,7 +144,7 @@ onAuthStateChanged(auth, user => {
   gap: 6px; text-align: center; transition: all .2s; cursor: default;
 }
 .logro-card.unlocked { border-color: var(--gold-b); background: var(--gold-dim) }
-.logro-card.unlocked:hover { box-shadow: 0 4px 16px rgba(200,160,96,.2) }
+.logro-card.unlocked:hover { box-shadow: 0 4px 16px rgba(242,183,5,.2) }
 .logro-card.locked { opacity: .45; filter: grayscale(.6) }
 .logro-ico { font-size: 24px; line-height: 1 }
 .logro-name { font-size: 11px; font-weight: 600; color: var(--t1) }
@@ -171,7 +161,7 @@ onAuthStateChanged(auth, user => {
 .gamif-racha-info { flex: 1; min-width: 0 }
 .gamif-racha-name { font-size: 12px; color: var(--t1); font-weight: 500 }
 .gamif-racha-sub  { font-size: 10px; color: var(--t3); margin-top: 1px }
-.gamif-racha-count { font-family: 'DM Mono', monospace; font-size: 18px; font-weight: 500; color: var(--gold) }
+.gamif-racha-count { font-family: var(--mono); font-size: 18px; font-weight: 500; color: var(--gold) }
 
 .meta-edit-btn {
   background: none; border: none; color: var(--t3); cursor: pointer;
@@ -189,27 +179,27 @@ onAuthStateChanged(auth, user => {
   background: var(--n3); border: 1px solid var(--b2); border-radius: var(--rs);
   padding: 11px 13px; margin-bottom: 8px; display: none;
   flex-direction: column; gap: 9px;
-  animation: fadein .15s ease;
+
 }
 .meta-inline-edit.open { display: flex }
 .meta-edit-row { display: flex; align-items: center; gap: 8px }
 .meta-edit-lbl { font-size: 10.5px; color: var(--t3); width: 90px; flex-shrink: 0 }
 .meta-edit-in {
   flex: 1; background: var(--n4); border: 1px solid var(--b0); border-radius: var(--rxs);
-  color: var(--t1); font-family: 'DM Mono', monospace; font-size: 12px;
+  color: var(--t1); font-family: var(--mono); font-size: 12px;
   padding: 5px 8px; outline: none; transition: border-color .18s;
 }
 .meta-edit-in:focus { border-color: var(--gold) }
 .meta-edit-actions { display: flex; gap: 7px; margin-top: 2px }
 .meta-save-btn {
   background: var(--gold); border: none; color: var(--n1);
-  font-family: 'Syne', sans-serif; font-size: 11.5px; font-weight: 700;
+  font-family: var(--sans); font-size: 11.5px; font-weight: 700;
   padding: 6px 14px; border-radius: var(--rxs); cursor: pointer; transition: background .18s;
 }
 .meta-save-btn:hover { background: var(--gold-2) }
 .meta-cancel-btn {
   background: var(--s1); border: 1px solid var(--b0); color: var(--t2);
-  font-family: 'Syne', sans-serif; font-size: 11.5px;
+  font-family: var(--sans); font-size: 11.5px;
   padding: 6px 12px; border-radius: var(--rxs); cursor: pointer; transition: background .18s;
 }
 .meta-cancel-btn:hover { background: var(--s2) }
@@ -223,7 +213,7 @@ onAuthStateChanged(auth, user => {
 .add-meta-form {
   background: var(--n3); border: 1px solid var(--b2); border-radius: var(--rs);
   padding: 13px; margin-top: 10px; display: none; flex-direction: column; gap: 9px;
-  animation: fadein .15s ease;
+
 }
 .add-meta-form.open { display: flex }
 
@@ -268,23 +258,12 @@ onAuthStateChanged(auth, user => {
 }
 .meta-fill {
   height: 100%; border-radius: 3px;
-  transition: width .8s cubic-bezier(.4,0,.2,1);
+  transition: width .2s cubic-bezier(.4,0,.2,1);
   position: relative;
-}
-/* shimmer on fill */
-.meta-fill::after {
-  content: '';
-  position: absolute; top: 0; left: -100%; width: 60%; height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,.25), transparent);
-  animation: meta-shimmer 2.2s ease-in-out infinite;
-}
-@keyframes meta-shimmer {
-  0%   { left: -60% }
-  100% { left: 120% }
 }
 
 .meta-val {
-  font-size: 10.5px; color: var(--t3); font-family: 'DM Mono', monospace;
+  font-size: 10.5px; color: var(--t3); font-family: var(--mono);
 }
 
 /* completed state */
@@ -296,7 +275,7 @@ onAuthStateChanged(auth, user => {
   background: var(--n3); border: 1px solid var(--gold-b); border-radius: var(--rm);
   padding: 13px 14px; margin-bottom: 2px; display: none;
   flex-direction: column; gap: 9px;
-  animation: fadein .15s ease;
+
   box-shadow: 0 4px 16px rgba(0,0,0,.2);
 }
 .meta-inline-edit.open { display: flex }
@@ -309,11 +288,11 @@ onAuthStateChanged(auth, user => {
   border-bottom: 1px solid var(--b0);
 }
 .hist-row:last-child { border-bottom: none }
-.hist-sem-lbl { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--t2); width: 62px; flex-shrink: 0 }
+.hist-sem-lbl { font-size: 11px; font-family: var(--mono); color: var(--t2); width: 62px; flex-shrink: 0 }
 .hist-bar-wrap { flex: 1 }
 .hist-track { height: 6px; background: var(--s2); border-radius: 3px; overflow: hidden }
-.hist-fill { height: 100%; border-radius: 3px; transition: width .7s cubic-bezier(.4,0,.2,1) }
-.hist-val { font-size: 12px; font-family: 'DM Mono', monospace; font-weight: 500; width: 38px; text-align: right; flex-shrink: 0 }
+.hist-fill { height: 100%; border-radius: 3px; transition: width .2s cubic-bezier(.4,0,.2,1) }
+.hist-val { font-size: 12px; font-family: var(--mono); font-weight: 500; width: 38px; text-align: right; flex-shrink: 0 }
 .hist-delta { font-size: 9.5px; width: 36px; text-align: right; flex-shrink: 0 }
 .hist-delta.up { color: var(--green) }
 .hist-delta.dn { color: var(--danger) }
@@ -323,16 +302,11 @@ onAuthStateChanged(auth, user => {
 .hist-proj-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--b0) }
 .hist-proj-row:last-child { border-bottom: none }
 .hist-proj-lbl { font-size: 11.5px; color: var(--t2); flex: 1 }
-.hist-proj-val { font-size: 13px; font-family: 'DM Mono', monospace; font-weight: 500 }
-@keyframes sk-shine {
-  0%   { background-position: -600px 0 }
-  100% { background-position: 600px 0 }
-}
+.hist-proj-val { font-size: 13px; font-family: var(--mono); font-weight: 500 }
 .sk {
   border-radius: 6px;
-  background: linear-gradient(90deg, var(--s1) 25%, var(--s2) 50%, var(--s1) 75%);
-  background-size: 1200px 100%;
-  animation: sk-shine 1.5s ease infinite;
+  background: var(--s2);
+
 }
 .sk-card { background: var(--n2); border: 1px solid var(--b0); border-radius: var(--r); padding: 16px; display: flex; flex-direction: column; gap: 10px }
 .sk-line { height: 11px; display: block }
@@ -351,12 +325,13 @@ onAuthStateChanged(auth, user => {
 
 *,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0 }
 html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
-  font-family: 'Syne', sans-serif; font-size: 13.5px; overflow-x: hidden }
+  font-family: var(--sans); font-size: 14px }
+button, input, select, textarea { font-family: var(--sans) }
 
 /* ═══════════════════════════════════════════
    SHELL LAYOUT
 ═══════════════════════════════════════════ */
-.shell { display: grid; grid-template-columns: var(--sw) 1fr; grid-template-rows: 52px 1fr; min-height: 100vh }
+.shell { display: grid; grid-template-columns: var(--sw) minmax(0, 1fr); grid-template-rows: 52px 1fr; min-height: 100vh }
 
 /* ═══════════════════════════════════════════
    RESPONSIVE — MOBILE
@@ -376,10 +351,10 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
 
 @media (max-width: 768px) {
   :root { --sw: 230px }
-  .shell { grid-template-columns: 1fr }
+  .shell { grid-template-columns: minmax(0, 1fr) }
   .sidebar {
-    position: fixed; top: 0; left: -var(--sw); left: calc(-1 * var(--sw));
-    width: var(--sw); height: 100vh; z-index: 200;
+    position: fixed; top: 0; left: 0;
+    width: var(--sw); height: 100dvh; z-index: 200;
     transform: translateX(calc(-1 * var(--sw)));
     transition: transform .25s cubic-bezier(.4,0,.2,1);
     border-right: 1px solid var(--b1)
@@ -418,22 +393,18 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
 .toast {
   background: var(--n3); border: 1px solid var(--b1); border-radius: var(--rm);
   padding: 10px 16px; font-size: 12.5px; color: var(--t1); display: flex; align-items: center; gap: 9px;
-  box-shadow: 0 8px 32px rgba(0,0,0,.4); pointer-events: all;
-  animation: toast-in .25s ease; max-width: 280px
+  box-shadow: 0 8px 32px rgba(0,0,0,.4); pointer-events: all; max-width: 280px; transition: opacity .2s
 }
-.toast.out { animation: toast-out .25s ease forwards }
+.toast.out { opacity: 0 }
 .toast-ico { font-size: 14px; flex-shrink: 0 }
-@keyframes toast-in { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
-@keyframes toast-out { to{opacity:0;transform:translateY(8px)} }
 @media (max-width: 768px) {
   #toast-container { bottom: 80px; right: 12px; left: 12px }
   .toast { max-width: 100% }
 }
 .topbar {
   grid-column: 1 / -1; position: sticky; top: 0; z-index: 100;
-  background: var(--n1); border-bottom: 1px solid var(--b0);
+  background: var(--navy); border-bottom: 1px solid var(--b0);
   display: flex; align-items: center; padding: 0 18px; gap: 12px;
-  backdrop-filter: blur(12px);
 }
 .t-brand { display: flex; align-items: center; gap: 9px; flex-shrink: 0; text-decoration: none }
 .t-emblem {
@@ -441,7 +412,7 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
 .t-emblem svg { width: 16px; height: 16px }
-.t-name { font-family: 'DM Serif Display', serif; font-size: 14.5px; color: var(--t1); letter-spacing: .04em }
+.t-name { font-family: var(--sans); font-size: 14.5px; color: var(--t1); letter-spacing: .04em }
 .t-sub { font-size: 9px; color: var(--t3); letter-spacing: .14em; text-transform: uppercase; display: block; margin-top: 1px }
 .t-sep { width: 1px; height: 26px; background: var(--b0); flex-shrink: 0 }
 .t-chip {
@@ -451,12 +422,11 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
 .t-spacer { flex: 1 }
 .t-focus-btn {
   display: flex; align-items: center; gap: 6px; background: var(--gold-dim);
-  border: 1px solid var(--gold-b); color: var(--gold); font-family: 'Syne', sans-serif;
+  border: 1px solid var(--gold-b); color: var(--gold); font-family: var(--sans);
   font-size: 11px; font-weight: 500; padding: 5px 13px; border-radius: 20px; cursor: pointer; transition: all .2s
 }
-.t-focus-btn:hover { background: rgba(200,160,96,.18) }
-.t-pulse { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite }
-@keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(70,200,126,.4)}50%{box-shadow:0 0 0 4px rgba(70,200,126,0)} }
+.t-focus-btn:hover { background: rgba(242,183,5,.18) }
+.t-pulse { width: 6px; height: 6px; border-radius: 50%; background: var(--green);}
 .t-user {
   display: flex; align-items: center; gap: 8px; background: var(--s1);
   border: 1px solid var(--b0); padding: 4px 11px 4px 6px; border-radius: 20px; cursor: pointer
@@ -484,7 +454,7 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
   border-left: 2px solid transparent; user-select: none; position: relative
 }
 .s-item:hover { background: var(--s1); color: var(--t1) }
-.s-item.active { background: var(--blue-dim); color: var(--t1); border-left-color: var(--blue); font-weight: 600 }
+.s-item.active { background: var(--red-dim); color: var(--t1); border-left-color: var(--red); font-weight: 600 }
 .s-ico { width: 14px; height: 14px; opacity: .5; flex-shrink: 0 }
 .s-item.active .s-ico { opacity: 1 }
 .s-badge {
@@ -499,25 +469,23 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
 }
 .s-plbl { font-size: 9px; color: var(--t3); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 6px }
 .s-ptrack { height: 3px; background: var(--s2); border-radius: 2px; overflow: hidden; margin-bottom: 4px }
-.s-pfill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--green), #80f0b0); transition: width .6s }
+.s-pfill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--green), #80f0b0); transition: width .2s }
 .s-pval { font-size: 10.5px; color: var(--green); font-weight: 500 }
 .s-foot { padding: 10px 18px; display: flex; align-items: center; gap: 7px;
   border-top: 1px solid var(--b0); margin-top: 4px }
-.s-code { font-size: 9px; font-family: 'DM Mono', monospace; color: var(--t3); letter-spacing: .06em }
+.s-code { font-size: 9px; font-family: var(--mono); color: var(--t3); letter-spacing: .06em }
 
 /* ═══════════════════════════════════════════
    MAIN CONTENT AREA
 ═══════════════════════════════════════════ */
 .main { overflow-y: auto; padding: 22px 26px; display: none; flex-direction: column; gap: 16px }
 .main.active { display: flex }
-@keyframes fadein { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
-.fade { animation: fadein .2s ease }
 
 /* ═══════════════════════════════════════════
    PAGE HEADER
 ═══════════════════════════════════════════ */
 .ph { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 2px }
-.pt { font-family: 'DM Serif Display', serif; font-size: 21px; color: var(--t1); font-weight: 400 }
+.pt { font-family: var(--sans); font-size: 21px; color: var(--t1); font-weight: 400 }
 .ps { font-size: 11px; color: var(--t3) }
 .ph-actions { display: flex; gap: 8px; align-items: center }
 
@@ -583,8 +551,8 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
 .crs-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0 }
 .crs-info { flex: 1; min-width: 0 }
 .crs-name { font-size: 12.5px; color: var(--t1); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px }
-.crs-code { font-size: 9.5px; color: var(--t3); font-family: 'DM Mono', monospace; letter-spacing: .03em }
-.crs-grade { font-size: 14px; font-weight: 700; font-family: 'DM Mono', monospace; min-width: 28px; text-align: right }
+.crs-code { font-size: 9.5px; color: var(--t3); font-family: var(--mono); letter-spacing: .03em }
+.crs-grade { font-size: 14px; font-weight: 700; font-family: var(--mono); min-width: 28px; text-align: right }
 .gbar { width: 48px; height: 3px; background: var(--s2); border-radius: 2px; overflow: hidden }
 .gbar-fill { height: 100%; border-radius: 2px }
 
@@ -600,7 +568,7 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
   text-align: center; color: var(--t2); background: var(--n3); border-bottom: 1px solid var(--b0) }
 .sg-h:not(:first-child) { border-left: 1px solid var(--b0) }
 .sg-h.today { color: var(--gold); background: var(--gold-dim) }
-.sg-time { padding: 0 7px; font-size: 8.5px; font-family: 'DM Mono', monospace; color: var(--t3);
+.sg-time { padding: 0 7px; font-size: 8.5px; font-family: var(--mono); color: var(--t3);
   background: var(--n3); border-bottom: 1px solid var(--b0); border-right: 1px solid var(--b0);
   display: flex; align-items: center; justify-content: flex-end; min-height: 50px; line-height: 1.3; text-align: right }
 .sg-cell { border-bottom: 1px solid var(--b0); border-left: 1px solid var(--b0);
@@ -608,7 +576,7 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
 .sg-blk { width: 100%; border-radius: 6px; padding: 5px 6px; transition: transform .15s; cursor: default }
 .sg-blk:hover { transform: scale(1.03) }
 .sg-bname { font-size: 9.5px; font-weight: 700; line-height: 1.3 }
-.sg-baula { font-size: 8.5px; font-family: 'DM Mono', monospace; opacity: .65; margin-top: 1px }
+.sg-baula { font-size: 8.5px; font-family: var(--mono); opacity: .65; margin-top: 1px }
 .sg-btipo { font-size: 7.5px; font-weight: 700; letter-spacing: .07em; padding: 2px 5px; border-radius: 3px; margin-top: 3px; display: inline-block }
 .sg-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--b0) }
 .sg-leg { display: flex; align-items: center; gap: 5px; font-size: 10.5px; color: var(--t2) }
@@ -619,7 +587,7 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
 ═══════════════════════════════════════════ */
 .dl { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--b0) }
 .dl:last-child { border-bottom: none }
-.dl-days { font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 500; min-width: 30px; text-align: right; flex-shrink: 0 }
+.dl-days { font-family: var(--mono); font-size: 13px; font-weight: 500; min-width: 30px; text-align: right; flex-shrink: 0 }
 .dl-body { flex: 1; min-width: 0 }
 .dl-name { font-size: 12.5px; color: var(--t1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 1px }
 .dl-crs { font-size: 9.5px; color: var(--t3) }
@@ -631,7 +599,7 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
 .exam-del {
   background: var(--danger-dim); border: 1px solid rgba(255,85,85,.2);
   color: var(--danger); font-size: 10px; padding: 3px 8px; border-radius: var(--rxs);
-  cursor: pointer; font-family: 'Syne',sans-serif; transition: all .2s; flex-shrink: 0
+  cursor: pointer; font-family: var(--sans); transition: all .2s; flex-shrink: 0
 }
 .exam-del:hover { background: rgba(255,85,85,.18) }
 
@@ -649,23 +617,22 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
 .att-course-hdr { display:flex; align-items:center; gap:10px; margin-bottom:12px }
 .att-course-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0 }
 .att-course-name { font-size:13px; font-weight:700; color:var(--t1); flex:1 }
-.att-course-pct { font-family:'DM Mono',monospace; font-size:18px; font-weight:500; min-width:52px; text-align:right }
+.att-course-pct { font-family:var(--mono); font-size:18px; font-weight:500; min-width:52px; text-align:right }
 .att-big-track { height:8px; background:var(--s2); border-radius:4px; overflow:hidden; margin-bottom:10px }
-.att-big-fill { height:100%; border-radius:4px; transition:width .5s cubic-bezier(.4,0,.2,1); position:relative; overflow:hidden }
-.att-big-fill::after { content:''; position:absolute; top:0; left:-100%; width:60%; height:100%; background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent); animation:meta-shimmer 2.5s ease-in-out infinite }
+.att-big-fill { height:100%; border-radius:4px; transition:width .2s cubic-bezier(.4,0,.2,1); position:relative; overflow:hidden }
 .att-counters { display:flex; gap:20px; flex-wrap:wrap; align-items:flex-end }
 .att-counter { display:flex; flex-direction:column; gap:1px }
-.att-counter-val { font-family:'DM Mono',monospace; font-size:17px; color:var(--t1) }
+.att-counter-val { font-family:var(--mono); font-size:17px; color:var(--t1) }
 .att-counter-lbl { font-size:9.5px; color:var(--t3); text-transform:uppercase; letter-spacing:.06em }
 .att-status-chip { display:inline-flex; align-items:center; gap:5px; font-size:10px; font-weight:700; padding:3px 10px; border-radius:20px; text-transform:uppercase; letter-spacing:.05em }
 .att-risk { margin-top:4px; padding:9px 13px; border-radius:var(--rs); background:var(--danger-dim); border:1px solid rgba(255,85,85,.25); font-size:11.5px; color:var(--danger); display:none; margin-bottom:8px }
 .att-risk.show { display:block }
 .att-log-item { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--b0) }
 .att-log-item:last-child { border-bottom:none }
-.att-log-date { font-size:11px; font-family:'DM Mono',monospace; color:var(--t3); min-width:58px }
+.att-log-date { font-size:11px; font-family:var(--mono); color:var(--t3); min-width:58px }
 .att-log-dot { width:7px; height:7px; border-radius:50%; flex-shrink:0 }
 .att-log-course { font-size:12px; color:var(--t1); flex:1 }
-.att-log-time { font-size:10.5px; color:var(--t3); font-family:'DM Mono',monospace; flex-shrink:0 }
+.att-log-time { font-size:10.5px; color:var(--t3); font-family:var(--mono); flex-shrink:0 }
 .att-log-status { font-size:10px; font-weight:700; padding:2px 9px; border-radius:14px; text-transform:uppercase; letter-spacing:.05em; flex-shrink:0 }
 .att-log-status.ok { background:var(--green-dim); color:var(--green) }
 .att-log-status.miss { background:var(--danger-dim); color:var(--danger) }
@@ -674,7 +641,7 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
 .att-day-class-row { display:flex; align-items:center; gap:10px; background:var(--s1); border:1px solid var(--b0); border-radius:var(--rs); padding:10px 12px }
 .att-day-class-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0 }
 .att-day-class-name { font-size:12.5px; color:var(--t1); flex:1 }
-.att-day-class-time { font-size:10.5px; color:var(--t3); font-family:'DM Mono',monospace }
+.att-day-class-time { font-size:10.5px; color:var(--t3); font-family:var(--mono) }
 .att-toggle-group { display:flex; gap:5px }
 .att-toggle { font-size:10px; font-weight:700; padding:4px 10px; border-radius:14px; border:1px solid var(--b1); background:var(--s2); color:var(--t3); cursor:pointer; transition:all .15s; text-transform:uppercase; letter-spacing:.05em }
 .att-toggle.selected-ok { background:var(--green-dim); border-color:var(--green); color:var(--green) }
@@ -682,7 +649,7 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
 .att-config-row { display:flex; align-items:center; gap:10px; background:var(--s1); border:1px solid var(--b0); border-radius:var(--rs); padding:10px 12px }
 .att-config-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0 }
 .att-config-name { font-size:12.5px; color:var(--t1); flex:1 }
-.att-config-input { width:64px; background:var(--n3); border:1px solid var(--b1); border-radius:var(--rxs); color:var(--t1); font-family:'DM Mono',monospace; font-size:13px; padding:5px 8px; text-align:center; outline:none }
+.att-config-input { width:64px; background:var(--n3); border:1px solid var(--b1); border-radius:var(--rxs); color:var(--t1); font-family:var(--mono); font-size:13px; padding:5px 8px; text-align:center; outline:none }
 .att-config-input:focus { border-color:var(--gold) }
 .att-empty { text-align:center; padding:24px 16px; color:var(--t3); font-size:12px }
 /* legacy kept */
@@ -691,7 +658,7 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
   width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--b1);
   background: var(--s1); color: var(--t1); font-size: 14px; line-height: 1;
   display: flex; align-items: center; justify-content: center; cursor: pointer;
-  transition: all .15s; font-family: monospace
+  transition: all .15s; font-family: var(--mono)
 }
 .att-btn:hover { background: var(--s2); border-color: var(--b2) }
 .att-btn.plus:hover { background: var(--green-dim); border-color: var(--green); color: var(--green) }
@@ -710,7 +677,7 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
 }
 .habit-add-in {
   flex: 1; background: var(--n4); border: 1px solid var(--b0); border-radius: var(--rxs);
-  color: var(--t1); font-family: 'Syne',sans-serif; font-size: 12px; padding: 6px 10px; outline: none
+  color: var(--t1); font-family: var(--sans); font-size: 12px; padding: 6px 10px; outline: none
 }
 .habit-add-in:focus { border-color: var(--gold) }
 
@@ -764,7 +731,7 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
 .exam:hover { border-color: var(--b2) }
 .exam:last-child { margin-bottom: 0 }
 .exam-badge { width: 42px; height: 42px; border-radius: var(--rs); display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0 }
-.exam-days { font-family: 'DM Mono', monospace; font-size: 16px; font-weight: 500; line-height: 1 }
+.exam-days { font-family: var(--mono); font-size: 16px; font-weight: 500; line-height: 1 }
 .exam-dtxt { font-size: 7.5px; letter-spacing: .08em; text-transform: uppercase; opacity: .8; margin-top: 1px }
 .exam-info { flex: 1; min-width: 0 }
 .exam-name { font-size: 12.5px; font-weight: 500; color: var(--t1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px }
@@ -788,26 +755,26 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
 .nota-lbl { font-size: 11.5px; color: var(--t2); flex: 1 }
 .nota-in {
   width: 50px; background: var(--n4); border: 1px solid var(--b0); border-radius: var(--rxs);
-  color: var(--t1); font-family: 'DM Mono', monospace; font-size: 12.5px; font-weight: 500;
+  color: var(--t1); font-family: var(--mono); font-size: 12.5px; font-weight: 500;
   padding: 4px 6px; text-align: center; outline: none; transition: border-color .2s
 }
 .nota-in:focus { border-color: var(--gold) }
 .nota-in:disabled { opacity: .3; cursor: not-allowed }
-.nota-avg { font-size: 10.5px; font-family: 'DM Mono', monospace; padding: 4px 0 0; margin-top: 2px; border-top: 1px solid var(--b0) }
+.nota-avg { font-size: 10.5px; font-family: var(--mono); padding: 4px 0 0; margin-top: 2px; border-top: 1px solid var(--b0) }
 .result-bar {
   display: flex; align-items: center; justify-content: space-between;
   background: var(--gold-dim); border: 1px solid var(--gold-b); border-radius: var(--rxs);
   padding: 9px 13px; margin-top: 8px
 }
 .res-lbl { font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--gold) }
-.res-val { font-size: 19px; font-family: 'DM Mono', monospace; font-weight: 500; color: var(--gold) }
+.res-val { font-size: 19px; font-family: var(--mono); font-weight: 500; color: var(--gold) }
 .res-status { font-size: 9.5px; padding: 3px 8px; border-radius: 4px; font-weight: 600 }
 .rs-ok{background:var(--green-dim);color:var(--green)} .rs-no{background:var(--danger-dim);color:var(--danger)} .rs-nd{background:var(--s1);color:var(--t3)}
 .nota-min {
   font-size: 10.5px; color: var(--t2); background: var(--s1); border: 1px solid var(--b0);
   border-radius: var(--rxs); padding: 7px 10px; margin-top: 7px; display: flex; align-items: center; justify-content: space-between
 }
-.nota-min-v { font-family: 'DM Mono', monospace; font-size: 12.5px; color: var(--amber); font-weight: 500 }
+.nota-min-v { font-family: var(--mono); font-size: 12.5px; color: var(--amber); font-weight: 500 }
 
 /* ═══════════════════════════════════════════
    COURSE EDITOR
@@ -816,7 +783,7 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
 .ce-hdr { display: flex; align-items: center; gap: 9px; margin-bottom: 11px }
 .ce-name-in {
   flex: 1; background: var(--n4); border: 1px solid var(--b0); border-radius: var(--rxs);
-  color: var(--t1); font-family: 'Syne', sans-serif; font-size: 12.5px; font-weight: 500; padding: 5px 9px; outline: none; transition: border-color .2s
+  color: var(--t1); font-family: var(--sans); font-size: 12.5px; font-weight: 500; padding: 5px 9px; outline: none; transition: border-color .2s
 }
 .ce-name-in:focus { border-color: var(--gold) }
 .ce-color { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255,255,255,.2); cursor: pointer; flex-shrink: 0 }
@@ -824,18 +791,18 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
 .ce-lbl { font-size: 10.5px; color: var(--t2); width: 95px; flex-shrink: 0 }
 .ce-in {
   width: 56px; background: var(--n4); border: 1px solid var(--b0); border-radius: var(--rxs);
-  color: var(--t1); font-family: 'DM Mono', monospace; font-size: 12px; padding: 4px 7px; text-align: center; outline: none
+  color: var(--t1); font-family: var(--mono); font-size: 12px; padding: 4px 7px; text-align: center; outline: none
 }
 .ce-in:focus { border-color: var(--gold) }
 .ce-del {
   margin-left: auto; background: var(--danger-dim); border: 1px solid rgba(255,85,85,.2);
   color: var(--danger); font-size: 10.5px; padding: 4px 9px; border-radius: var(--rxs); cursor: pointer;
-  font-family: 'Syne', sans-serif; transition: all .2s
+  font-family: var(--sans); transition: all .2s
 }
 .ce-del:hover { background: rgba(255,85,85,.18) }
 .add-btn {
   width: 100%; background: var(--s1); border: 1px dashed var(--b2); color: var(--gold);
-  font-family: 'Syne', sans-serif; font-size: 12.5px; padding: 10px; border-radius: var(--rm);
+  font-family: var(--sans); font-size: 12.5px; padding: 10px; border-radius: var(--rm);
   cursor: pointer; transition: all .2s; letter-spacing: .03em
 }
 .add-btn:hover { background: var(--gold-dim); border-color: var(--gold) }
@@ -843,19 +810,19 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
 /* ═══════════════════════════════════════════
    RENDIMIENTO (Performance)
 ═══════════════════════════════════════════ */
-.gpa-big { font-family: 'DM Serif Display', serif; font-size: 44px; color: var(--gold); line-height: 1 }
+.gpa-big { font-family: var(--sans); font-size: 44px; color: var(--gold); line-height: 1 }
 .gpa-max { font-size: 13px; color: var(--t3); align-self: flex-end; margin-bottom: 7px; margin-left: 3px }
 .sem-row { display: flex; align-items: center; gap: 9px; margin-bottom: 7px }
 .sem-lbl { font-size: 10.5px; color: var(--t3); width: 50px; flex-shrink: 0; white-space: nowrap }
 .sem-track { flex: 1; height: 4px; background: var(--s2); border-radius: 2px; overflow: hidden }
 .sem-fill { height: 100%; border-radius: 2px }
-.sem-val { font-size: 10.5px; font-family: 'DM Mono', monospace; color: var(--t2); width: 30px; text-align: right; flex-shrink: 0 }
+.sem-val { font-size: 10.5px; font-family: var(--mono); color: var(--t2); width: 30px; text-align: right; flex-shrink: 0 }
 .rank-banner {
   background: var(--red-dim); border: 1px solid var(--red-b); border-radius: var(--rs);
   padding: 11px 15px; display: flex; align-items: center; justify-content: space-between; margin-top: 12px
 }
 .rank-lbl { font-size: 9.5px; color: rgba(192,24,40,.85); letter-spacing: .08em; text-transform: uppercase }
-.rank-val { font-size: 17px; font-family: 'DM Mono', monospace; font-weight: 500; color: var(--red) }
+.rank-val { font-size: 17px; font-family: var(--mono); font-weight: 500; color: var(--red) }
 
 /* ═══════════════════════════════════════════
    HABITS
@@ -863,7 +830,7 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
 .hrow { display: flex; align-items: center; gap: 9px; padding: 8px 0; border-bottom: 1px solid var(--b0) }
 .hrow:last-child { border-bottom: none }
 .hname { font-size: 12.5px; color: var(--t1); flex: 1 }
-.hstreak { font-size: 10.5px; font-family: 'DM Mono', monospace; color: var(--gold); font-weight: 500; margin-right: 5px; min-width: 26px; text-align: right }
+.hstreak { font-size: 10.5px; font-family: var(--mono); color: var(--gold); font-weight: 500; margin-right: 5px; min-width: 26px; text-align: right }
 .hcells { display: flex; gap: 3px }
 .hcell { width: 11px; height: 11px; border-radius: 2px; background: var(--s2); cursor: pointer; transition: background .15s }
 .hcell.done { background: var(--green) }
@@ -883,12 +850,12 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
    TIMER
 ═══════════════════════════════════════════ */
 .timer-disp { text-align: center; padding: 4px 0 12px }
-.timer-time { font-family: 'DM Mono', monospace; font-size: 44px; font-weight: 400; color: var(--t1); letter-spacing: -.02em; line-height: 1; margin-bottom: 3px }
+.timer-time { font-family: var(--mono); font-size: 44px; font-weight: 400; color: var(--t1); letter-spacing: -.02em; line-height: 1; margin-bottom: 3px }
 .timer-phase { font-size: 9px; letter-spacing: .18em; text-transform: uppercase; color: var(--t3) }
 .timer-ctrls { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px }
 .tbtn {
   background: var(--s1); border: 1px solid var(--b1); color: var(--t1);
-  font-family: 'Syne', sans-serif; font-size: 11.5px; font-weight: 500;
+  font-family: var(--sans); font-size: 11.5px; font-weight: 500;
   padding: 7px 15px; border-radius: 20px; cursor: pointer; transition: all .2s
 }
 .tbtn:hover { background: var(--s2); border-color: var(--b2) }
@@ -900,7 +867,7 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
 .sdot.done { background: var(--gold) } .sdot.cur { background: var(--gold); box-shadow: 0 0 6px var(--gold) }
 .tsel {
   width: 100%; background: var(--s1); border: 1px solid var(--b0); color: var(--t1);
-  font-family: 'Syne', sans-serif; font-size: 11.5px; padding: 6px 9px; border-radius: var(--rs); cursor: pointer; appearance: none; margin-bottom: 11px
+  font-family: var(--sans); font-size: 11.5px; padding: 6px 9px; border-radius: var(--rs); cursor: pointer; appearance: none; margin-bottom: 11px
 }
 .tsel option { background: var(--n2) }
 
@@ -910,12 +877,12 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
 .qa-row { display: flex; gap: 7px; align-items: center; margin-top: 10px }
 .qa-in {
   flex: 1; background: var(--n3); border: 1px solid var(--b0); border-radius: var(--rs);
-  color: var(--t1); font-family: 'Syne', sans-serif; font-size: 12.5px; padding: 7px 12px; outline: none; transition: border-color .2s
+  color: var(--t1); font-family: var(--sans); font-size: 12.5px; padding: 7px 12px; outline: none; transition: border-color .2s
 }
 .qa-in::placeholder { color: var(--t3) }
 .qa-in:focus { border-color: var(--b2) }
 .qa-btn {
-  background: var(--gold); border: none; color: var(--n1); font-family: 'Syne', sans-serif;
+  background: var(--gold); border: none; color: var(--n1); font-family: var(--sans);
   font-size: 11.5px; font-weight: 700; padding: 7px 14px; border-radius: var(--rs); cursor: pointer; transition: background .2s; white-space: nowrap
 }
 .qa-btn:hover { background: var(--gold-2) }
@@ -941,7 +908,7 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
 .pdf-result-item::before { content: '·'; position: absolute; left: 0; color: var(--green) }
 .pdf-error { background: var(--danger-dim); border: 1px solid rgba(255,85,85,.2); border-radius: var(--rs); padding: 13px 15px; margin-top: 11px; display: none; font-size: 11.5px; color: var(--danger) }
 .import-actions { display: flex; gap: 9px; margin-top: 13px }
-.imp-btn { flex: 1; background: var(--gold); border: none; color: var(--n1); font-family: 'Syne', sans-serif; font-size: 12.5px; font-weight: 700; padding: 9px; border-radius: var(--rs); cursor: pointer; transition: background .2s }
+.imp-btn { flex: 1; background: var(--gold); border: none; color: var(--n1); font-family: var(--sans); font-size: 12.5px; font-weight: 700; padding: 9px; border-radius: var(--rs); cursor: pointer; transition: background .2s }
 .imp-btn:hover { background: var(--gold-2) }
 .imp-btn.sec { background: var(--s1); border: 1px solid var(--b0); color: var(--t2) }
 .imp-btn.sec:hover { background: var(--s2) }
@@ -954,7 +921,7 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
 .fov-close {
   position: absolute; top: 20px; right: 24px; background: none; border: 1px solid var(--b1);
   color: var(--t3); font-size: 11.5px; padding: 5px 13px; border-radius: 20px; cursor: pointer;
-  font-family: 'Syne', sans-serif; transition: all .2s
+  font-family: var(--sans); transition: all .2s
 }
 .fov-close:hover { color: var(--t1); border-color: var(--b2) }
 .fov-brand { position: absolute; top: 20px; left: 24px; display: flex; align-items: center; gap: 7px }
@@ -962,10 +929,10 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
 .fov-brand-txt { font-size: 9.5px; letter-spacing: .14em; color: var(--t3); text-transform: uppercase }
 .fov-label { font-size: 9.5px; letter-spacing: .2em; color: var(--t3); text-transform: uppercase; margin-bottom: 34px }
 .fov-course { font-size: 11.5px; color: var(--gold); letter-spacing: .07em; margin-bottom: 42px }
-.fov-time { font-family: 'DM Mono', monospace; font-size: 96px; color: var(--t1); font-weight: 400; letter-spacing: -.02em; line-height: 1; margin-bottom: 5px; text-align: center }
+.fov-time { font-family: var(--mono); font-size: 96px; color: var(--t1); font-weight: 400; letter-spacing: -.02em; line-height: 1; margin-bottom: 5px; text-align: center }
 .fov-phase { font-size: 9.5px; letter-spacing: .2em; color: var(--t3); text-transform: uppercase; text-align: center; margin-bottom: 40px }
 .fov-ctrls { display: flex; gap: 11px }
-.fbtn { background: none; border: 1px solid var(--b2); color: var(--t1); font-family: 'Syne', sans-serif; font-size: 12.5px; font-weight: 500; padding: 11px 26px; border-radius: 30px; cursor: pointer; transition: all .2s; letter-spacing: .04em }
+.fbtn { background: none; border: 1px solid var(--b2); color: var(--t1); font-family: var(--sans); font-size: 12.5px; font-weight: 500; padding: 11px 26px; border-radius: 30px; cursor: pointer; transition: all .2s; letter-spacing: .04em }
 .fbtn:hover { background: var(--s2) }
 .fbtn.gold { background: var(--gold); border-color: var(--gold); color: var(--n1) }
 .fbtn.gold:hover { background: var(--gold-2) }
@@ -977,16 +944,16 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
 .modal-bg { display: none; position: fixed; inset: 0; background: rgba(8,18,30,.88); z-index: 200; align-items: center; justify-content: center }
 .modal-bg.show { display: flex }
 .mbox { background: var(--n2); border: 1px solid var(--b2); border-radius: var(--r); padding: 22px; width: 410px; max-width: 94vw; max-height: 90vh; overflow-y: auto }
-.mt { font-family: 'DM Serif Display', serif; font-size: 17px; color: var(--t1); margin-bottom: 15px }
+.mt { font-family: var(--sans); font-size: 17px; color: var(--t1); margin-bottom: 15px }
 .mf { margin-bottom: 11px }
 .ml { font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--t3); display: block; margin-bottom: 4px }
-.mi { width: 100%; background: var(--n3); border: 1px solid var(--b0); border-radius: var(--rs); color: var(--t1); font-family: 'Syne', sans-serif; font-size: 12.5px; padding: 7px 10px; outline: none; transition: border-color .2s }
+.mi { width: 100%; background: var(--n3); border: 1px solid var(--b0); border-radius: var(--rs); color: var(--t1); font-family: var(--sans); font-size: 12.5px; padding: 7px 10px; outline: none; transition: border-color .2s }
 .mi:focus { border-color: var(--b2) }
-.msel { width: 100%; background: var(--n3); border: 1px solid var(--b0); border-radius: var(--rs); color: var(--t1); font-family: 'Syne', sans-serif; font-size: 12.5px; padding: 7px 10px; outline: none; appearance: none; cursor: pointer }
+.msel { width: 100%; background: var(--n3); border: 1px solid var(--b0); border-radius: var(--rs); color: var(--t1); font-family: var(--sans); font-size: 12.5px; padding: 7px 10px; outline: none; appearance: none; cursor: pointer }
 .msel option { background: var(--n2) }
 .macts { display: flex; gap: 9px; justify-content: flex-end; margin-top: 16px }
-.mcancel { background: none; border: 1px solid var(--b0); color: var(--t2); font-family: 'Syne', sans-serif; font-size: 12.5px; padding: 7px 15px; border-radius: var(--rs); cursor: pointer }
-.msave { background: var(--gold); border: none; color: var(--n1); font-family: 'Syne', sans-serif; font-size: 12.5px; font-weight: 700; padding: 7px 17px; border-radius: var(--rs); cursor: pointer }
+.mcancel { background: none; border: 1px solid var(--b0); color: var(--t2); font-family: var(--sans); font-size: 12.5px; padding: 7px 15px; border-radius: var(--rs); cursor: pointer }
+.msave { background: var(--gold); border: none; color: var(--n1); font-family: var(--sans); font-size: 12.5px; font-weight: 700; padding: 7px 17px; border-radius: var(--rs); cursor: pointer }
 .msave:hover { background: var(--gold-2) }
 
 /* ═══════════════════════════════════════════
@@ -999,18 +966,13 @@ html,body { min-height: 100vh; background: var(--n0); color: var(--t1);
 .infobox-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--red); flex-shrink: 0 }
 .divider { height: 1px; background: var(--b0); margin: 4px 0 }
 
-/* ═══════════════════════════════════════════
-   MICROANIMACIONES — STAT CARDS
-═══════════════════════════════════════════ */
 .sc {
   transition: border-color .2s, transform .18s, box-shadow .18s;
 }
 .sc:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 24px rgba(0,0,0,.18);
+  box-shadow: var(--shadow);
 }
-@keyframes count-up { from { opacity:0; transform:translateY(6px) } to { opacity:1; transform:translateY(0) } }
-.sc-val { animation: count-up .4s cubic-bezier(.4,0,.2,1) both }
 
 /* ═══════════════════════════════════════════
    MODO COMPACTO
@@ -1043,7 +1005,7 @@ body.compact .compact-switch::after { transform: translateX(16px); background: v
    CALENDARIO VISUAL DE TAREAS
 ═══════════════════════════════════════════ */
 .cal-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px }
-.cal-title { font-family:'DM Serif Display',serif; font-size:16px; color:var(--t1) }
+.cal-title { font-family:var(--sans); font-size:16px; color:var(--t1) }
 .cal-nav { display:flex; gap:6px }
 .cal-nav button {
   background:var(--s1); border:1px solid var(--b0); color:var(--t2);
@@ -1083,13 +1045,13 @@ body.compact .compact-switch::after { transform: translateX(16px); background: v
 .sim-lbl { font-size:11.5px; color:var(--t2); min-width:120px }
 .sim-in {
   width:64px; background:var(--n3); border:1px solid var(--b1);
-  border-radius:var(--rs); color:var(--t1); font-family:'Syne',sans-serif;
+  border-radius:var(--rs); color:var(--t1); font-family:var(--sans);
   font-size:12px; padding:5px 8px; outline:none; text-align:center
 }
 .sim-in:focus { border-color:var(--gold-b) }
 .sim-result {
   font-size:13px; font-weight:700; color:var(--gold);
-  font-family:'DM Mono',monospace; min-width:40px
+  font-family:var(--mono); min-width:40px
 }
 .sim-msg { font-size:11px; color:var(--t3); margin-top:2px }
 
@@ -1099,7 +1061,7 @@ body.compact .compact-switch::after { transform: translateX(16px); background: v
 .chart-tooltip-custom {
   background:var(--n3) !important; border:1px solid var(--b1) !important;
   border-radius:8px !important; padding:8px 12px !important;
-  font-family:'Syne',sans-serif !important; font-size:11.5px !important;
+  font-family:var(--sans) !important; font-size:11.5px !important;
   color:var(--t1) !important; box-shadow:0 4px 16px rgba(0,0,0,.3) !important;
 }
 
@@ -1113,7 +1075,7 @@ body.compact .compact-switch::after { transform: translateX(16px); background: v
 }
 .notif-perm-btn {
   margin-left:auto; background:var(--blue); border:none; color:#fff;
-  font-family:'Syne',sans-serif; font-size:11px; font-weight:600;
+  font-family:var(--sans); font-size:11px; font-weight:600;
   padding:5px 13px; border-radius:20px; cursor:pointer; white-space:nowrap; flex-shrink:0
 }
 .notif-perm-btn:hover { opacity:.88 }
@@ -1124,7 +1086,7 @@ body.compact .compact-switch::after { transform: translateX(16px); background: v
 .export-pdf-btn {
   display:flex; align-items:center; gap:7px; background:var(--red-dim);
   border:1px solid var(--red-b); color:var(--red); border-radius:var(--rs);
-  font-family:'Syne',sans-serif; font-size:11px; font-weight:600;
+  font-family:var(--sans); font-size:11px; font-weight:600;
   padding:7px 14px; cursor:pointer; transition:all .18s; margin-top:12px; width:100%
 }
 .export-pdf-btn:hover { background:var(--red); color:#fff }
@@ -1133,11 +1095,11 @@ body.compact .compact-switch::after { transform: translateX(16px); background: v
    IA — consejero académico
 ═══════════════════════════════════════════ */
 .ia-card {
-  background: linear-gradient(135deg, rgba(79,168,255,.06) 0%, rgba(157,134,240,.06) 100%);
+  background: var(--n2);
   border:1px solid var(--blue-b); border-radius:var(--rm); padding:16px;
 }
 .ia-header { display:flex; align-items:center; gap:10px; margin-bottom:12px }
-.ia-icon { width:32px; height:32px; border-radius:10px; background:linear-gradient(135deg,var(--blue),var(--purple)); display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0 }
+.ia-icon { width:32px; height:32px; border-radius:10px; background:var(--blue-dim); display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0 }
 .ia-title { font-size:13px; font-weight:600; color:var(--t1) }
 .ia-sub { font-size:10px; color:var(--t3); margin-top:1px }
 .ia-bubble {
@@ -1150,7 +1112,7 @@ body.compact .compact-switch::after { transform: translateX(16px); background: v
 .ia-chip {
   background:var(--s1); border:1px solid var(--b0); border-radius:20px;
   font-size:10.5px; color:var(--t2); padding:5px 12px; cursor:pointer;
-  transition:all .15s; font-family:'Syne',sans-serif
+  transition:all .15s; font-family:var(--sans)
 }
 .ia-chip:hover { background:var(--blue-dim); border-color:var(--blue-b); color:var(--blue) }
 
@@ -1158,13 +1120,13 @@ body.compact .compact-switch::after { transform: translateX(16px); background: v
    CRONOGRAMA IA
 ═══════════════════════════════════════════ */
 .crono-ia-card {
-  background: linear-gradient(135deg, rgba(70,200,126,.06), rgba(79,168,255,.06));
+  background: var(--n2);
   border: 1px solid var(--green-b); border-radius: var(--rm); padding: 16px;
 }
 .crono-ia-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px }
 .crono-ia-icon {
   width: 32px; height: 32px; border-radius: 10px;
-  background: linear-gradient(135deg, var(--green), var(--blue));
+  background: var(--green-dim);
   display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
 }
 .crono-ia-title { font-size: 13px; font-weight: 600; color: var(--t1) }
@@ -1179,7 +1141,7 @@ body.compact .compact-switch::after { transform: translateX(16px); background: v
 .crono-chip {
   background: var(--s1); border: 1px solid var(--b0); border-radius: 20px;
   font-size: 10.5px; color: var(--t2); padding: 5px 12px; cursor: pointer;
-  transition: all .15s; font-family: 'Syne', sans-serif;
+  transition: all .15s; font-family: var(--sans);
 }
 .crono-chip:hover { background: var(--green-dim); border-color: var(--green-b); color: var(--green) }
 
@@ -1211,7 +1173,7 @@ body.compact .compact-switch::after { transform: translateX(16px); background: v
 .gdrive-btn {
   display:flex; align-items:center; gap:8px; background:var(--s1);
   border:1px solid var(--b0); border-radius:var(--rs); padding:9px 14px;
-  font-family:'Syne',sans-serif; font-size:11.5px; color:var(--t2);
+  font-family:var(--sans); font-size:11.5px; color:var(--t2);
   cursor:pointer; transition:all .18s; width:100%
 }
 .gdrive-btn:hover { background:var(--s2); color:var(--t1) }
@@ -1235,34 +1197,34 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
   position:fixed; inset:0; z-index:8500;
   background:var(--n0);
   display:flex; align-items:center; justify-content:center;
-  opacity:1; transition:opacity .4s ease;
+  opacity:1; transition:opacity .2s ease;
 }
 .auth-wall.hidden { opacity:0; pointer-events:none }
 .auth-box {
   width:min(340px,90vw); background:var(--n1); border:1px solid var(--b1);
   border-radius:var(--r); padding:32px 28px; text-align:center;
   box-shadow:0 24px 64px rgba(0,0,0,.4);
-  animation:splash-pop .4s cubic-bezier(.34,1.56,.64,1) both;
+
 }
 .auth-emblem {
   width:56px; height:56px; border-radius:16px; background:var(--red);
   display:flex; align-items:center; justify-content:center; margin:0 auto 16px;
 }
 .auth-emblem svg { width:32px; height:32px }
-.auth-title { font-family:'DM Serif Display',serif; font-size:22px; color:var(--t1); margin-bottom:6px }
+.auth-title { font-family:var(--sans); font-size:22px; color:var(--t1); margin-bottom:6px }
 .auth-sub   { font-size:11.5px; color:var(--t3); margin-bottom:24px; line-height:1.5 }
 .auth-google-btn {
   display:flex; align-items:center; justify-content:center; gap:10px;
   width:100%; padding:12px 20px; border-radius:var(--rs);
   background:#fff; border:1px solid #ddd; color:#1a1a1a;
-  font-family:'Syne',sans-serif; font-size:13px; font-weight:600;
+  font-family:var(--sans); font-size:13px; font-weight:600;
   cursor:pointer; transition:all .18s; margin-bottom:12px;
 }
 .auth-google-btn:hover { background:#f5f5f5; box-shadow:0 2px 8px rgba(0,0,0,.12) }
 .auth-google-btn svg { width:18px; height:18px; flex-shrink:0 }
 .auth-skip {
   font-size:11px; color:var(--t3); cursor:pointer; text-decoration:underline;
-  background:none; border:none; font-family:'Syne',sans-serif;
+  background:none; border:none; font-family:var(--sans);
 }
 .auth-skip:hover { color:var(--t2) }
 
@@ -1277,8 +1239,6 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
 .sync-pill.syncing { color:var(--blue); border-color:var(--blue-b) }
 .sync-pill.ok      { color:var(--green); border-color:var(--green-b) }
 .sync-dot { width:5px; height:5px; border-radius:50%; background:currentColor }
-.sync-dot.pulse { animation:sync-pulse 1.2s infinite }
-@keyframes sync-pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
 
 /* user avatar in topbar */
 .fb-avatar {
@@ -1288,31 +1248,11 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
 }
 .fb-avatar:hover { border-color:var(--blue) }
 
-/* ═══════════════════════════════════════════
-   VISUAL POLISH D — animaciones de sección
-═══════════════════════════════════════════ */
-@keyframes section-in {
-  from { opacity:0; transform:translateY(14px) }
-  to   { opacity:1; transform:translateY(0) }
-}
-.card { animation: section-in .28s cubic-bezier(.4,0,.2,1) both }
-.card:nth-child(1) { animation-delay:.02s }
-.card:nth-child(2) { animation-delay:.06s }
-.card:nth-child(3) { animation-delay:.10s }
-.card:nth-child(4) { animation-delay:.14s }
-.card:nth-child(5) { animation-delay:.18s }
-
 /* Radar gráfico placeholder — chart mejorado */
 .chart-wrap {
   position:relative; width:100%;
   background:var(--s0); border-radius:var(--rs); overflow:hidden;
 }
-
-/* stat cards — hover glow por color */
-.sc.c-red:hover   { box-shadow:0 6px 24px rgba(192,24,40,.18) }
-.sc.c-gold:hover  { box-shadow:0 6px 24px rgba(200,160,96,.18) }
-.sc.c-blue:hover  { box-shadow:0 6px 24px rgba(79,168,255,.18) }
-.sc.c-green:hover { box-shadow:0 6px 24px rgba(70,200,126,.18) }
 
 /* sidebar user section improved */
 .s-user-sync { display:flex; align-items:center; gap:6px; margin-top:6px }
@@ -1323,14 +1263,14 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
 .ob-wall {
   position:fixed; inset:0; z-index:8800;
   background:var(--n0); display:flex; align-items:center; justify-content:center;
-  transition:opacity .4s; overflow-y:auto;
+  transition:opacity .2s; overflow-y:auto;
 }
 .ob-wall.hidden { opacity:0; pointer-events:none }
 .ob-box {
   width:min(420px,94vw); background:var(--n1); border:1px solid var(--b1);
   border-radius:var(--r); padding:32px 28px;
   box-shadow:0 24px 64px rgba(0,0,0,.4);
-  animation:splash-pop .4s cubic-bezier(.34,1.56,.64,1) both;
+
   margin:20px 0;
 }
 .ob-steps { display:flex; gap:6px; margin-bottom:28px; justify-content:center }
@@ -1340,33 +1280,33 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
 }
 .ob-step.active  { background:var(--red) }
 .ob-step.done    { background:var(--green) }
-.ob-title { font-family:'DM Serif Display',serif; font-size:22px; color:var(--t1); margin-bottom:6px }
+.ob-title { font-family:var(--sans); font-size:22px; color:var(--t1); margin-bottom:6px }
 .ob-sub   { font-size:12px; color:var(--t3); margin-bottom:22px; line-height:1.6 }
 .ob-field { margin-bottom:14px }
 .ob-label { font-size:10.5px; color:var(--t3); letter-spacing:.06em; text-transform:uppercase; margin-bottom:5px }
 .ob-input {
   width:100%; background:var(--n3); border:1px solid var(--b1);
-  border-radius:var(--rs); color:var(--t1); font-family:'Syne',sans-serif;
+  border-radius:var(--rs); color:var(--t1); font-family:var(--sans);
   font-size:13px; padding:9px 12px; outline:none; box-sizing:border-box;
   transition:border-color .18s;
 }
 .ob-input:focus { border-color:var(--red) }
 .ob-select {
   width:100%; background:var(--n3); border:1px solid var(--b1);
-  border-radius:var(--rs); color:var(--t1); font-family:'Syne',sans-serif;
+  border-radius:var(--rs); color:var(--t1); font-family:var(--sans);
   font-size:13px; padding:9px 12px; outline:none; box-sizing:border-box;
   cursor:pointer;
 }
 .ob-btn {
   width:100%; padding:12px; border-radius:var(--rs); border:none;
-  background:var(--red); color:#fff; font-family:'Syne',sans-serif;
+  background:var(--red); color:#fff; font-family:var(--sans);
   font-size:13px; font-weight:600; cursor:pointer; transition:opacity .18s; margin-top:6px
 }
 .ob-btn:hover { opacity:.88 }
 .ob-btn-sec {
   width:100%; padding:10px; border-radius:var(--rs);
   background:var(--s1); border:1px solid var(--b0); color:var(--t2);
-  font-family:'Syne',sans-serif; font-size:12px; cursor:pointer;
+  font-family:var(--sans); font-size:12px; cursor:pointer;
   transition:background .18s; margin-top:8px
 }
 .ob-btn-sec:hover { background:var(--s2) }
@@ -1404,12 +1344,12 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
   padding:10px 12px; display:flex; align-items:center; gap:8px; margin-top:10px
 }
 .share-url-text {
-  flex:1; font-family:'DM Mono',monospace; font-size:10.5px; color:var(--t2);
+  flex:1; font-family:var(--mono); font-size:10.5px; color:var(--t2);
   word-break:break-all; line-height:1.4
 }
 .share-copy-btn {
   background:var(--blue-dim); border:1px solid var(--blue-b); color:var(--blue);
-  border-radius:var(--rxs); font-size:11px; font-family:'Syne',sans-serif;
+  border-radius:var(--rxs); font-size:11px; font-family:var(--sans);
   font-weight:600; padding:5px 10px; cursor:pointer; white-space:nowrap; flex-shrink:0
 }
 .share-copy-btn:hover { background:var(--blue); color:#fff }
@@ -1420,7 +1360,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
 #exam-mode-overlay {
   display: none; position: fixed; inset: 0; z-index: 850;
   background: var(--n0); overflow-y: auto;
-  animation: fadein .2s ease;
+
 }
 #exam-mode-overlay.show { display: block }
 .em-topbar {
@@ -1429,11 +1369,11 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
   padding: 10px 18px; display: flex; align-items: center; gap: 12px;
   z-index: 10; backdrop-filter: blur(12px);
 }
-.em-pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--red); animation: pulse 1.5s infinite; flex-shrink: 0 }
-.em-title { font-family: 'DM Serif Display', serif; font-size: 15px; color: var(--t1); flex: 1 }
+.em-pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--red); flex-shrink: 0 }
+.em-title { font-family: var(--sans); font-size: 15px; color: var(--t1); flex: 1 }
 .em-close {
   background: var(--s1); border: 1px solid var(--b1); color: var(--t2);
-  font-family: 'Syne', sans-serif; font-size: 11.5px; padding: 5px 13px;
+  font-family: var(--sans); font-size: 11.5px; padding: 5px 13px;
   border-radius: 20px; cursor: pointer; transition: all .18s;
 }
 .em-close:hover { background: var(--s2); color: var(--t1) }
@@ -1452,7 +1392,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   flex-shrink: 0;
 }
-.em-exam-days { font-family: 'DM Mono', monospace; font-size: 20px; font-weight: 500; color: #fff; line-height: 1 }
+.em-exam-days { font-family: var(--mono); font-size: 20px; font-weight: 500; color: #fff; line-height: 1 }
 .em-exam-dtxt { font-size: 7.5px; letter-spacing: .1em; color: rgba(255,255,255,.7); text-transform: uppercase; margin-top: 1px }
 .em-exam-info { flex: 1; min-width: 0 }
 .em-exam-name { font-size: 13.5px; font-weight: 600; color: var(--t1); margin-bottom: 2px }
@@ -1487,11 +1427,11 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
 .exam-mode-btn {
   display: flex; align-items: center; gap: 6px; background: var(--red-dim);
   border: 1px solid var(--red-b); color: var(--red);
-  font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 600;
+  font-family: var(--sans); font-size: 11px; font-weight: 600;
   padding: 5px 13px; border-radius: 20px; cursor: pointer; transition: all .18s; white-space: nowrap;
 }
 .exam-mode-btn:hover { background: var(--red); color: #fff }
-.exam-mode-btn .em-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: pulse 1.5s infinite }
+.exam-mode-btn .em-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor;}
 
 /* ═══════════════════════════════════════════
    SPLASH SCREEN
@@ -1500,38 +1440,33 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
   position: fixed; inset: 0; z-index: 9000;
   background: var(--n0);
   display: flex; align-items: center; justify-content: center;
-  transition: opacity .4s ease, visibility .4s ease;
+  transition: opacity .2s ease, visibility .4s ease;
 }
 #splash.hidden { opacity: 0; visibility: hidden; pointer-events: none }
 .splash-inner { display: flex; flex-direction: column; align-items: center; gap: 14px }
 .splash-emblem {
   width: 72px; height: 72px; border-radius: 20px; background: var(--red);
   display: flex; align-items: center; justify-content: center;
-  animation: splash-pop .5s cubic-bezier(.34,1.56,.64,1) both;
+
 }
 .splash-emblem svg { width: 40px; height: 40px }
 .splash-name {
-  font-family: 'DM Serif Display', serif; font-size: 32px; color: var(--t1);
-  letter-spacing: .04em; opacity: 0;
-  animation: splash-fade .4s .3s ease forwards;
+  font-family: var(--sans); font-size: 32px; color: var(--t1);
+  letter-spacing: .04em; font-weight: 600;
+
 }
 .splash-sub {
   font-size: 11px; color: var(--t3); letter-spacing: .16em; text-transform: uppercase;
-  opacity: 0; animation: splash-fade .4s .45s ease forwards;
 }
 .splash-bar {
   width: 120px; height: 2px; background: var(--s2); border-radius: 2px;
   overflow: hidden; margin-top: 8px;
-  opacity: 0; animation: splash-fade .3s .5s ease forwards;
 }
 .splash-fill {
-  height: 100%; width: 0; border-radius: 2px;
-  background: linear-gradient(90deg, var(--red), var(--gold));
-  animation: splash-load 1.1s .55s cubic-bezier(.4,0,.2,1) forwards;
+  height: 100%; width: 100%; border-radius: 2px;
+  background: var(--ucsm-amber);
+
 }
-@keyframes splash-pop { from{opacity:0;transform:scale(.7)} to{opacity:1;transform:scale(1)} }
-@keyframes splash-fade { to{opacity:1} }
-@keyframes splash-load { to{width:100%} }
 
 /* ═══════════════════════════════════════════
    BOTTOM NAV
@@ -1550,7 +1485,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
 }
 .bn-item.active { color: var(--blue) }
 .bn-ico { width: 22px; height: 22px; flex-shrink: 0 }
-.bn-lbl { font-size: 9.5px; font-family: 'Syne', sans-serif; font-weight: 500; letter-spacing: .02em; white-space: nowrap }
+.bn-lbl { font-size: 9.5px; font-family: var(--sans); font-weight: 500; letter-spacing: .02em; white-space: nowrap }
 .bn-badge {
   position: absolute; top: 4px; right: calc(50% - 18px);
   min-width: 14px; height: 14px; border-radius: 7px; background: var(--red);
@@ -1565,20 +1500,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
   #toast-container { bottom: 80px }
 }
 
-/* ═══════════════════════════════════════════
-   PAGE TRANSITIONS
-═══════════════════════════════════════════ */
-@keyframes slide-in-right { from{opacity:0;transform:translateX(18px)} to{opacity:1;transform:translateX(0)} }
-@keyframes slide-in-left  { from{opacity:0;transform:translateX(-18px)} to{opacity:1;transform:translateX(0)} }
-.fade { animation: fadein .22s ease }
-.slide-right { animation: slide-in-right .22s cubic-bezier(.4,0,.2,1) }
-.slide-left  { animation: slide-in-left  .22s cubic-bezier(.4,0,.2,1) }
-
-
 @media (max-width: 900px) {
-  :root { --sw: 0px }
-  .sidebar { display: none }
-  .shell { grid-template-columns: 1fr }
   .stats { grid-template-columns: repeat(2,1fr) }
   .g2, .g3 { grid-template-columns: 1fr }
 }
@@ -1587,16 +1509,16 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
    DASHBOARD GREETING AREA
 ═══════════════════════════════════════════ */
 .greeting-area {
-  background: linear-gradient(135deg, var(--n2) 0%, var(--n3) 100%);
+  background: var(--navy);
   border: 1px solid var(--b0); border-radius: var(--r); padding: 18px 20px;
   display: flex; align-items: center; justify-content: space-between; gap: 12px
 }
-.greeting-text .g-hi { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--t1); margin-bottom: 3px }
+.greeting-text .g-hi { font-family: var(--sans); font-size: 20px; color: var(--t1); margin-bottom: 3px }
 .greeting-text .g-date { font-size: 11px; color: var(--t3) }
 .greeting-right { text-align: right }
 .week-progress-lbl { font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--t3); margin-bottom: 6px }
 .week-progress-bar { width: 120px; height: 3px; background: var(--s2); border-radius: 2px; overflow: hidden; margin-bottom: 4px }
-.week-progress-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--gold), var(--green)); transition: width .6s }
+.week-progress-fill { height: 100%; border-radius: 2px; background: var(--ucsm-amber); transition: width .2s }
 .week-progress-val { font-size: 10px; color: var(--t2) }
 
 /* Alert banner */
@@ -1604,7 +1526,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
   background: var(--danger-dim); border: 1px solid rgba(255,85,85,.22); border-radius: var(--rs);
   padding: 9px 14px; display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--t2)
 }
-.alert-banner-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--danger); flex-shrink: 0; animation: pulse 2s infinite }
+.alert-banner-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--danger); flex-shrink: 0;}
 
 /* Attendance widget */
 .att-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--b0) }
@@ -1620,19 +1542,15 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
   background: rgba(0,0,0,.65); backdrop-filter: blur(4px);
   display: flex; align-items: center; justify-content: center;
   padding: 16px;
-  animation: fadein .18s ease;
+
 }
 .modal-overlay.hidden { display: none !important }
 .modal-box {
   background: var(--n1); border: 1px solid var(--b1);
   border-radius: var(--r); width: 100%; max-width: 420px;
   box-shadow: 0 24px 64px rgba(0,0,0,.5);
-  animation: modal-in .2s cubic-bezier(.34,1.56,.64,1);
+
   max-height: 90vh; overflow-y: auto;
-}
-@keyframes modal-in {
-  from { opacity: 0; transform: scale(.93) translateY(12px) }
-  to   { opacity: 1; transform: scale(1)  translateY(0) }
 }
 .modal-head {
   display: flex; align-items: center; justify-content: space-between;
@@ -1647,7 +1565,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
 }
 .modal-close:hover { background: var(--danger-dim); border-color: var(--danger); color: var(--danger) }
 
-.att-val { font-size: 10.5px; font-family: 'DM Mono', monospace; color: var(--t2); min-width: 32px; text-align: right }
+.att-val { font-size: 10.5px; font-family: var(--mono); color: var(--t2); min-width: 32px; text-align: right }
 
 /* ═══════════════════════════════════════════
    MÉTODOS DE ESTUDIO
@@ -1657,7 +1575,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
 }
 .met-tab {
   background: var(--s1); border: 1px solid var(--b0); border-radius: var(--rm);
-  color: var(--t2); font-family: 'Syne', sans-serif; font-size: 12px;
+  color: var(--t2); font-family: var(--sans); font-size: 12px;
   padding: 7px 16px; cursor: pointer; transition: all .18s;
 }
 .met-tab:hover { background: var(--s2); color: var(--t1) }
@@ -1675,34 +1593,33 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
 .met-bloque-course-row { display: flex; gap: 8px; margin-bottom: 12px }
 .met-select {
   background: var(--n3); border: 1px solid var(--b0); border-radius: var(--rs);
-  color: var(--t1); font-family: 'Syne', sans-serif; font-size: 12px;
+  color: var(--t1); font-family: var(--sans); font-size: 12px;
   padding: 6px 10px; outline: none; cursor: pointer; transition: border-color .18s;
 }
 .met-select:focus { border-color: var(--gold) }
 .met-input {
   flex: 1; background: var(--n3); border: 1px solid var(--b0); border-radius: var(--rs);
-  color: var(--t1); font-family: 'Syne', sans-serif; font-size: 12px;
+  color: var(--t1); font-family: var(--sans); font-size: 12px;
   padding: 6px 10px; outline: none; transition: border-color .18s;
 }
 .met-input:focus { border-color: var(--gold) }
 .met-start-btn {
   display: flex; align-items: center; gap: 7px; justify-content: center;
   background: var(--gold); color: var(--n0); border: none;
-  font-family: 'Syne', sans-serif; font-size: 12.5px; font-weight: 700;
+  font-family: var(--sans); font-size: 12.5px; font-weight: 700;
   padding: 9px 18px; border-radius: var(--rs); cursor: pointer; transition: background .18s; width: 100%;
 }
 .met-start-btn:hover { background: var(--gold-2) }
-.met-start-btn.running { background: var(--danger); animation: met-pulse 2s infinite }
-@keyframes met-pulse { 0%,100%{ box-shadow:0 0 0 0 rgba(255,85,85,.4) }50%{ box-shadow:0 0 0 6px rgba(255,85,85,0) } }
+.met-start-btn.running { background: var(--ucsm-red); color: #fff }
 .met-timer-row { margin-top: 12px; display: flex; align-items: center; gap: 12px }
 .met-timer-row.hidden { display: none !important }
-.met-timer-disp { font-family: 'DM Mono', monospace; font-size: 28px; font-weight: 500; color: var(--t1); letter-spacing: .04em; min-width: 90px }
+.met-timer-disp { font-family: var(--mono); font-size: 28px; font-weight: 500; color: var(--t1); letter-spacing: .04em; min-width: 90px }
 .met-timer-btns { display: flex; gap: 7px }
 .met-rot-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--b0) }
 .met-rot-row:last-child { border-bottom: none }
 .met-rot-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0 }
 .met-rot-name { font-size: 12.5px; color: var(--t1); flex: 1 }
-.met-rot-days { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--t3); flex-shrink: 0 }
+.met-rot-days { font-size: 11px; font-family: var(--mono); color: var(--t3); flex-shrink: 0 }
 .met-rot-badge { font-size: 9px; font-weight: 700; padding: 2px 8px; border-radius: 8px; flex-shrink: 0; text-transform: uppercase; letter-spacing: .06em }
 .met-rot-badge.urgent { background: var(--danger-dim); color: var(--danger) }
 .met-rot-badge.soon   { background: var(--amber-dim);  color: var(--amber) }
@@ -1713,14 +1630,14 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
 .met-hist-info { flex: 1; min-width: 0 }
 .met-hist-topic { font-size: 12.5px; color: var(--t1); font-weight: 500 }
 .met-hist-sub { font-size: 10.5px; color: var(--t3); margin-top: 2px }
-.met-hist-mins { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--t2); flex-shrink: 0 }
+.met-hist-mins { font-family: var(--mono); font-size: 12px; color: var(--t2); flex-shrink: 0 }
 .met-hist-del { background: none; border: none; color: var(--t3); cursor: pointer; font-size: 12px; padding: 2px 5px; border-radius: var(--rxs); transition: color .15s }
 .met-hist-del:hover { color: var(--danger) }
 .met-mini-bar-row { display: flex; align-items: center; gap: 10px; padding: 6px 0 }
 .met-mini-bar-lbl { font-size: 11.5px; color: var(--t2); width: 130px; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .met-mini-bar-track { flex: 1; height: 8px; background: var(--s2); border-radius: 4px; overflow: hidden }
-.met-mini-bar-fill { height: 100%; border-radius: 4px; transition: width .6s cubic-bezier(.4,0,.2,1) }
-.met-mini-bar-val { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--t3); width: 38px; text-align: right; flex-shrink: 0 }
+.met-mini-bar-fill { height: 100%; border-radius: 4px; transition: width .2s cubic-bezier(.4,0,.2,1) }
+.met-mini-bar-val { font-size: 11px; font-family: var(--mono); color: var(--t3); width: 38px; text-align: right; flex-shrink: 0 }
 .met-review-chip { display: flex; align-items: center; gap: 6px; background: var(--s1); border: 1px solid var(--b0); border-radius: var(--rs); padding: 5px 10px; margin-bottom: 5px; font-size: 11px; color: var(--t2) }
 .met-review-chip-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex-shrink: 0 }
 .met-guia-ico { font-size: 32px; margin-bottom: 8px }
@@ -1734,10 +1651,84 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
 .met-empty-ico { font-size: 32px; margin-bottom: 8px }
 .met-bloque-card.done { border-color: var(--green-b) }
 .met-done-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 700; padding: 3px 10px; border-radius: 20px; background: var(--green-dim); color: var(--green); border: 1px solid var(--green-b); margin-top: 8px }
+
+/* Superficies y acentos */
+.card, .sc, .sk-card, .sk-stat, .greeting-area, .gcourse, .exam,
+.mbox, .auth-box, .ob-box, .ap-card, .ap-flash-box {
+  border: 1px solid var(--b0);
+  border-radius: var(--r);
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+.pt, .greeting-text .g-hi { font-weight: 600; letter-spacing: -.015em }
+.sc-val, .gpa-big { font-family: var(--mono); font-variant-numeric: tabular-nums }
+:focus-visible { outline: 2px solid var(--red); outline-offset: 2px }
+.topbar .t-name, .greeting-area .g-hi, .topbar .ham-btn,
+.topbar .notif-btn svg, #fov .fov-time, #fov .fbtn { color: #fff }
+.topbar .t-sub, .topbar .t-chip, .topbar .t-uname, .greeting-area .g-date,
+.greeting-area .week-progress-lbl, .greeting-area .week-progress-val,
+#fov .fov-brand-txt, #fov .fov-label, #fov .fov-phase, #fov .fov-close { color: #C9D2E3 }
+.topbar .t-sep, .greeting-area .week-progress-bar { background: #3B4965 }
+.topbar .t-chip, .topbar .t-user, .topbar .notif-btn {
+  border-color: #43516C;
+  background: rgba(255,255,255,.07);
+}
+.topbar .notif-btn:hover, .topbar .ham-btn:hover { background: rgba(255,255,255,.14) }
+.topbar .t-focus-btn {
+  color: var(--ucsm-amber);
+  background: rgba(242,183,5,.12);
+  border-color: rgba(242,183,5,.4);
+}
+.topbar .t-focus-btn:hover { background: rgba(242,183,5,.2) }
+.topbar .exam-mode-btn { color: #FF9BA9; border-color: #905068; background: rgba(200,16,46,.14) }
+.topbar .exam-mode-btn:hover { color: #fff; background: var(--ucsm-red) }
+.topbar .sync-pill { color: #C9D2E3 }
+.qa-btn, .imp-btn:not(.sec), .msave, .tbtn.primary,
+#fov .fbtn.gold, .met-start-btn:not(.running) {
+  background: var(--ucsm-amber);
+  border-color: var(--ucsm-amber);
+  color: var(--navy);
+}
+.qa-btn:hover, .imp-btn:not(.sec):hover, .msave:hover, .tbtn.primary:hover,
+#fov .fbtn.gold:hover, .met-start-btn:not(.running):hover { background: #FFD23F }
+.bottom-nav .bn-item.active { color: var(--danger) }
+#fov { background: var(--navy) }
+#fov .fov-course { color: var(--ucsm-amber) }
+#fov .fbtn:not(.gold), #fov .fov-close { border-color: #65748E }
+#fov .fbtn.stop { color: #FF9BA9 }
+.main { min-width: 0 }
+.g2, .g3, .stats, .ap-layout { min-width: 0 }
+.g2 > *, .g3 > *, .stats > *, .ap-layout > * { min-width: 0 }
+
+@media (max-width: 768px) {
+  .sidebar { position: fixed; top: 0; height: 100dvh; visibility: hidden }
+  .sidebar.open { visibility: visible }
+  .shell { grid-template-rows: auto 1fr }
+  .topbar { padding: 6px 12px; gap: 8px; min-height: 52px; flex-wrap: wrap }
+  .topbar .t-focus-btn { padding: 5px 9px; gap: 0 }
+  .topbar .t-user { padding-right: 6px }
+  .topbar .t-brand > div:last-child { max-width: 62px }
+  .topbar .t-sub { display: block; font-size: 8px; letter-spacing: .04em }
+  .topbar .exam-mode-btn { padding-inline: 8px }
+  .main { padding-inline: 12px }
+  .ph-actions { flex-wrap: wrap }
+  .met-bloque-hdr + div { flex-wrap: wrap }
+  #met-b3-review-queue { flex-basis: 100% }
+  .met-bloque-course-row { flex-wrap: wrap }
+  .met-bloque-course-row > * { min-width: 0; max-width: 100% }
+  .fov-time { font-size: clamp(54px, 20vw, 96px) }
+  .fov-ctrls { flex-wrap: wrap; justify-content: center; padding: 0 12px }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
 </style>
 
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0c1829">
+<meta name="theme-color" content="#14213D">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Uni UCSM">
@@ -1916,8 +1907,8 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
       </svg>
     </div>
     <div>
-      <span style="font-family:'DM Serif Display',serif;font-size:14.5px;color:var(--t1);letter-spacing:.04em;display:block">Uni</span>
-      <span style="font-size:9px;color:var(--t3);letter-spacing:.14em;text-transform:uppercase">UCSM · Ing. Civil</span>
+      <span class="t-name">Uni</span>
+      <span class="t-sub">UCSM · Ing. Civil</span>
     </div>
   </div>
   <div class="t-sep"></div>
@@ -2026,7 +2017,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
 
   <div class="s-spacer"></div>
 
-  <div class="s-progress">
+  <div class="s-progress" hidden>
     <div class="s-plbl">Progreso semestral</div>
     <div class="s-ptrack"><div class="s-pfill" id="sem-progress-bar" style="width:68%"></div></div>
     <div class="s-pval" id="sem-progress-val">68% — Semana 12/18</div>
@@ -2297,8 +2288,8 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
       <div style="margin-top:13px;padding-top:11px;border-top:1px solid var(--b0)">
         <div style="font-size:9px;color:var(--t3);letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px">Créditos matriculados</div>
         <div style="display:flex;align-items:center;gap:9px">
-          <div style="flex:1;height:3px;background:var(--s2);border-radius:2px;overflow:hidden"><div id="cred-bar" style="height:100%;background:var(--gold);border-radius:2px;width:0;transition:width .6s"></div></div>
-          <span style="font-size:11.5px;font-family:'DM Mono',monospace;color:var(--gold)" id="cred-val">0 cr</span>
+          <div style="flex:1;height:3px;background:var(--s2);border-radius:2px;overflow:hidden"><div id="cred-bar" style="height:100%;background:var(--gold);border-radius:2px;width:0;transition:width .2s"></div></div>
+          <span style="font-size:11.5px;font-family:var(--mono);color:var(--gold)" id="cred-val">0 cr</span>
         </div>
       </div>
       <button class="export-pdf-btn" onclick="exportReportePDF()" aria-label="Exportar reporte de notas como PDF">
@@ -2481,11 +2472,11 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
       <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--b0)">
         <div style="display:flex;justify-content:space-between;margin-bottom:5px">
           <span style="font-size:10.5px;color:var(--t3)">Total esta semana</span>
-          <span style="font-size:13px;font-family:'DM Mono',monospace;color:var(--gold)" id="study-total">18.5h</span>
+          <span style="font-size:13px;font-family:var(--mono);color:var(--gold)" id="study-total">18.5h</span>
         </div>
         <div style="display:flex;justify-content:space-between">
           <span style="font-size:10.5px;color:var(--t3)">Meta semanal</span>
-          <span style="font-size:13px;font-family:'DM Mono',monospace;color:var(--t2)">25.0h</span>
+          <span style="font-size:13px;font-family:var(--mono);color:var(--t2)">25.0h</span>
         </div>
       </div>
     </div>
@@ -2745,6 +2736,75 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
 </main>
 
 <!-- ════════════════════════════════════
+     PAGE: APUNTES IA
+════════════════════════════════════ -->
+<main class="main fade" id="page-apuntes">
+  <div class="ph">
+    <div>
+      <div class="pt">Apuntes & Análisis IA</div>
+      <span class="ps">Sube tus apuntes — la IA identifica qué mejorar, fórmulas clave y preguntas de examen</span>
+    </div>
+    <div class="ph-actions">
+      <button class="qa-btn" onclick="document.getElementById('ap-file-in').click()">+ Subir archivo</button>
+      <button class="qa-btn" style="background:var(--s1);border:1px solid var(--b1);color:var(--t2)" onclick="apAnalyzeAll()">✦ Analizar todos</button>
+    </div>
+  </div>
+
+  <!-- Drop zone -->
+  <div class="ap-dropzone" id="ap-dropzone"
+    onclick="document.getElementById('ap-file-in').click()"
+    ondragover="event.preventDefault();this.classList.add('ap-drag')"
+    ondragleave="this.classList.remove('ap-drag')"
+    ondrop="apHandleDrop(event)">
+    <div class="ap-dropzone-inner">
+      <div class="ap-dz-ico">📂</div>
+      <div class="ap-dz-title">Arrastra tus apuntes aquí o haz clic para seleccionar</div>
+      <div class="ap-dz-sub">PDF, imágenes (fotos de apuntes), TXT, DOCX, PPT · Múltiples archivos a la vez</div>
+    </div>
+  </div>
+
+  <!-- Dropzone colapsada (se muestra cuando ya hay archivos) -->
+  <div id="ap-dropzone-collapsed" class="ap-dropzone-collapsed" style="display:none"
+    onclick="document.getElementById('ap-file-in').click()"
+    ondragover="event.preventDefault();this.style.borderColor='var(--gold)'"
+    ondragleave="this.style.borderColor=''"
+    ondrop="apHandleDrop(event)">
+  </div>
+
+  <input type="file" id="ap-file-in" multiple
+    accept=".pdf,.txt,.png,.jpg,.jpeg,.webp,.doc,.docx,.ppt,.pptx"
+    style="display:none"
+    onchange="apProcessFiles(this.files);this.value=''">
+
+  <!-- Stats -->
+  <div class="stats" id="ap-stats-row"></div>
+
+  <!-- Filters -->
+  <div id="ap-filters" class="ap-filters"></div>
+
+  <!-- Toolbar -->
+  <div class="ap-toolbar">
+    <input type="search" class="ap-search" id="ap-search"
+      placeholder="Buscar por nombre, tema o tag…"
+      oninput="apSetSearch(this.value)">
+    <button class="ap-view-btn active" id="ap-view-grid" onclick="apSetView('grid')">⊞ Cuadrícula</button>
+    <button class="ap-view-btn" id="ap-view-list" onclick="apSetView('list')">☰ Lista</button>
+  </div>
+
+  <!-- Main layout: grid + detail panel -->
+  <div class="ap-layout">
+    <div id="ap-grid"></div>
+    <div class="ap-detail-panel" id="ap-detail-panel">
+      <div class="ap-empty" style="margin-top:40px">
+        <div style="font-size:28px;margin-bottom:10px">✦</div>
+        <div style="font-size:13px;color:var(--t2)">Selecciona un archivo</div>
+        <div style="font-size:11px;color:var(--t3);margin-top:5px">para ver el análisis detallado</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ════════════════════════════════════
      PAGE: IMPORTAR PDF
 ════════════════════════════════════ -->
 <main class="main fade" id="page-importar">
@@ -2834,17 +2894,17 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
       <div style="font-size:9px;color:var(--t3);letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px">Tema de color</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap" id="theme-palette-row">
         <button class="theme-palette-btn active" id="tpal-dark" onclick="setThemePalette('dark')" title="Oscuro navy">
-          <div style="width:18px;height:18px;border-radius:4px;background:#08121e;border:1.5px solid #1e3350"></div>
+          <div style="width:18px;height:18px;border-radius:4px;background:#0E131D;border:1.5px solid #2A3649"></div>
           <span>Oscuro</span>
         </button>
         <button class="theme-palette-btn" id="tpal-light" onclick="setThemePalette('light')" title="Claro">
-          <div style="width:18px;height:18px;border-radius:4px;background:#f0f2f5;border:1.5px solid #c0c8d4"></div>
+          <div style="width:18px;height:18px;border-radius:4px;background:#F5F6F8;border:1.5px solid #CBD3DE"></div>
           <span>Claro</span>
         </button>
         <button class="theme-palette-btn" id="tpal-ucsm" onclick="setThemePalette('ucsm')" title="Tema UCSM oficial">
           <div style="display:flex;gap:1px">
-            <div style="width:9px;height:18px;border-radius:4px 0 0 4px;background:#c01828"></div>
-            <div style="width:9px;height:18px;border-radius:0 4px 4px 0;background:#1a1428"></div>
+            <div style="width:9px;height:18px;border-radius:4px 0 0 4px;background:var(--ucsm-red)"></div>
+            <div style="width:9px;height:18px;border-radius:0 4px 4px 0;background:#1F192B"></div>
           </div>
           <span>UCSM</span>
         </button>
@@ -3063,9 +3123,201 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
      JAVASCRIPT
 ════════════════════════════════════ -->
 <script>
-// ── PDF.js worker ──
-if(typeof pdfjsLib !== 'undefined'){
-  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+// ══════════════════════════════════════════════
+// CARGA BAJO DEMANDA DE LIBRERÍAS (pdf.js, Chart.js, mammoth)
+// ══════════════════════════════════════════════
+// loadScript(url) inserta la etiqueta script una sola vez y devuelve siempre la
+// misma promesa para esa URL (memorizada). Si falla, se borra de la memoria
+// para poder reintentar más tarde.
+const _scriptPromesas = {};
+function loadScript(url){
+  if(_scriptPromesas[url]) return _scriptPromesas[url];
+  _scriptPromesas[url] = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = url;
+    s.async = true;
+    s.onload = () => resolve();
+    s.onerror = () => { delete _scriptPromesas[url]; s.remove(); reject(new Error('No se pudo cargar ' + url)); };
+    document.head.appendChild(s);
+  });
+  return _scriptPromesas[url];
+}
+// Alias usado por código anterior (antes no existía y fallaba)
+const _loadScript = loadScript;
+
+const PDFJS_URL        = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+const PDFJS_WORKER_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const CHARTJS_URL      = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js';
+
+// pdf.js: solo se descarga al importar un PDF
+async function cargarPdfJs(){
+  if(typeof pdfjsLib === 'undefined') await loadScript(PDFJS_URL);
+  if(typeof pdfjsLib === 'undefined'){ delete _scriptPromesas[PDFJS_URL]; throw new Error('pdf.js no se cargó'); }
+  pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
+  return pdfjsLib;
+}
+
+// Chart.js: se descarga antes de dibujar el primer gráfico
+function cargarChart(){
+  if(typeof Chart !== 'undefined') return Promise.resolve();
+  return loadScript(CHARTJS_URL).then(() => {
+    // Evita bucles si el archivo llegó pero no definió Chart
+    if(typeof Chart === 'undefined'){ delete _scriptPromesas[CHARTJS_URL]; throw new Error('Chart.js no se cargó'); }
+  });
+}
+
+// Si Chart.js aún no está, lo carga y vuelve a llamar a la función de dibujo.
+// Devuelve true si hay que esperar (la función que llama debe salir).
+function _esperarChart(redibujar){
+  if(typeof Chart !== 'undefined') return false;
+  cargarChart().then(redibujar).catch(e => console.warn('Chart.js no disponible:', e.message));
+  return true;
+}
+
+// ══════════════════════════════════════════════
+// IA — askAI(prompt, opciones)
+// ══════════════════════════════════════════════
+// Intenta la API de Anthropic (solo responde cuando la app se abre dentro de
+// Claude). Si falla, muestra un panel para copiar la instrucción, abrir YeffAI
+// y pegar la respuesta a mano.
+// prompt: texto o array de contenido (texto/imagen) del mensaje del usuario.
+// opciones:
+//   contenedor      Elemento donde va el panel (si falta, se abre una ventana)
+//   alUsarRespuesta(texto)  Procesa la respuesta pegada igual que la de la IA
+//   messages        Array completo de mensajes (sustituye a prompt)
+//   maxTokens       Por defecto 1000
+//   stream, alFragmento(textoAcumulado)  Respuesta en streaming
+//   nota            Texto extra que se muestra arriba del panel
+// Devuelve el texto de la IA, o null si no estuvo disponible.
+const YEFFAI_URL = 'http://127.0.0.1:8745';
+const AI_MODELO  = 'claude-sonnet-4-20250514';
+
+async function askAI(prompt, opciones = {}){
+  const messages = opciones.messages || [{ role:'user', content: prompt }];
+  const cuerpo = { model: AI_MODELO, max_tokens: opciones.maxTokens || 1000, messages };
+  let texto = null;
+  try {
+    if(opciones.stream) texto = await _askAIStream(cuerpo, opciones.alFragmento);
+  } catch(e) { texto = null; }
+  if(!texto){
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(cuerpo)
+      });
+      if(res.ok){
+        const data = await res.json();
+        if(data && data.type !== 'error'){
+          texto = (data.content || []).map(b => b.text || '').join('').trim() || null;
+        }
+      }
+    } catch(e) { texto = null; }
+  }
+  if(texto) return texto;
+  mostrarPanelIA(_textoInstruccion(messages), opciones);
+  return null;
+}
+
+// Lectura SSE de la API en streaming
+async function _askAIStream(cuerpo, alFragmento){
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...cuerpo, stream: true })
+  });
+  if(!res.ok || !res.body) throw new Error('stream error');
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let completo = '', resto = '';
+  while(true){
+    const { done, value } = await reader.read();
+    if(done) break;
+    resto += decoder.decode(value, { stream: true });
+    const lineas = resto.split('\n');
+    resto = lineas.pop();
+    lineas.forEach(linea => {
+      if(!linea.startsWith('data: ')) return;
+      try {
+        const json = JSON.parse(linea.slice(6));
+        if(json.type === 'content_block_delta' && json.delta?.text){
+          completo += json.delta.text;
+          if(alFragmento) alFragmento(completo);
+        }
+      } catch(e) {}
+    });
+  }
+  return completo.trim() || null;
+}
+
+// Convierte los mensajes en un texto que se pueda pegar en otra IA
+function _textoInstruccion(messages){
+  const aTexto = c => {
+    if(typeof c === 'string') return c;
+    return (c || []).map(p => p.type === 'text' ? p.text
+      : p.type === 'image' ? '[Adjunta aquí la imagen del apunte]' : '').join('\n\n');
+  };
+  if(messages.length === 1) return aTexto(messages[0].content);
+  return messages.map(m => (m.role === 'assistant' ? 'Asistente: ' : 'Usuario: ') + aTexto(m.content)).join('\n\n');
+}
+
+function _escHTML(s){
+  return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+}
+
+// Panel amable de copiar / pegar
+function mostrarPanelIA(instruccion, opciones = {}){
+  let destino = opciones.contenedor;
+  let modal = null;
+  if(!destino){
+    // Sin lugar propio: ventana flotante
+    document.getElementById('ai-panel-modal')?.remove();
+    modal = document.createElement('div');
+    modal.id = 'ai-panel-modal';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+    destino = document.createElement('div');
+    destino.style.cssText = 'background:var(--n2);color:var(--t1);border:1px solid var(--b0);border-radius:var(--r);box-shadow:var(--shadow);padding:16px;max-width:560px;width:100%;max-height:90vh;overflow:auto';
+    modal.appendChild(destino);
+    modal.addEventListener('click', e => { if(e.target === modal) modal.remove(); });
+    document.body.appendChild(modal);
+  }
+  destino.classList?.remove('loading');
+  const caja = 'width:100%;box-sizing:border-box;font:12px/1.4 inherit;background:var(--s0,#111);color:var(--t1,#eee);border:1px solid var(--b1,#444);border-radius:8px;padding:8px;resize:vertical';
+  const boton = 'cursor:pointer;border:1px solid var(--b1,#444);background:var(--s2,#222);color:var(--t1,#eee);border-radius:8px;padding:6px 12px;font-size:12px';
+  destino.innerHTML = `
+    <div class="ai-panel" style="font-style:normal;color:var(--t1,#eee);display:flex;flex-direction:column;gap:8px;text-align:left">
+      ${opciones.nota ? `<div style="font-size:12px;color:var(--t2,#ccc)">${_escHTML(opciones.nota)}</div>` : ''}
+      <div style="font-size:12.5px">La IA no está disponible desde aquí. Copia la instrucción y pégala en YeffAI o en Claude.</div>
+      <textarea class="ai-panel-instr" readonly rows="4" style="${caja}">${_escHTML(instruccion)}</textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button type="button" class="ai-panel-copiar" style="${boton}">Copiar instrucción</button>
+        <a href="${YEFFAI_URL}" target="_blank" rel="noopener" style="font-size:12px;color:var(--gold,#c8a060)">Abrir YeffAI</a>
+        ${modal ? `<button type="button" class="ai-panel-cerrar" style="${boton};margin-left:auto">Cerrar</button>` : ''}
+      </div>
+      <textarea class="ai-panel-resp" rows="4" placeholder="Pega aquí la respuesta de la IA…" style="${caja}"></textarea>
+      <div><button type="button" class="ai-panel-usar" style="${boton}">Usar esta respuesta</button></div>
+    </div>`;
+  const instrEl = destino.querySelector('.ai-panel-instr');
+  destino.querySelector('.ai-panel-copiar').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(instruccion);
+      showToast('Instrucción copiada', 'ok', 1800);
+    } catch(e) {
+      // Respaldo: seleccionar el texto para copiarlo con Ctrl+C
+      instrEl.focus(); instrEl.select();
+      try { document.execCommand('copy'); showToast('Instrucción copiada', 'ok', 1800); }
+      catch(e2) { showToast('Selecciona el texto y copia con Ctrl+C', 'info', 2500); }
+    }
+  };
+  destino.querySelector('.ai-panel-cerrar')?.addEventListener('click', () => modal.remove());
+  destino.querySelector('.ai-panel-usar').onclick = () => {
+    const texto = destino.querySelector('.ai-panel-resp').value.trim();
+    if(!texto){ showToast('Pega primero la respuesta', 'warn', 2000); return; }
+    try {
+      opciones.alUsarRespuesta && opciones.alUsarRespuesta(texto);
+      if(modal) modal.remove();
+    } catch(e) { console.warn('Respuesta pegada no válida:', e); showToast('No se pudo usar la respuesta: revisa el formato', 'warn', 3000); }
+  };
 }
 
 // ══════════════════════════════════════════════
@@ -3407,9 +3659,20 @@ let ATTENDANCE = COURSES.map((c,i) => ({
 const pad = n => String(n).padStart(2,'0');
 const fmt = s => pad(Math.floor(s/60)) + ':' + pad(s % 60);
 
+// Las fechas del calendario se guardan por día local; las marcas de tiempo conservan su zona.
+function parseLocalDate(value){
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? new Date(value + 'T00:00:00')
+    : new Date(value);
+}
+
+function localDateKey(date){
+  return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}`;
+}
+
 function daysUntil(ds){
   const n = new Date(); n.setHours(0,0,0,0);
-  const d = new Date(ds); d.setHours(0,0,0,0);
+  const d = parseLocalDate(ds); d.setHours(0,0,0,0);
   return Math.round((d - n) / 86400000);
 }
 
@@ -3541,7 +3804,7 @@ function showSkeleton(id, el){
   Array.from(el.children).forEach(c => { if(!c.id || !c.id.startsWith('sk-wrap')) c.style.opacity = '0'; });
   const skWrap = document.createElement('div');
   skWrap.id = 'sk-wrap-' + id;
-  skWrap.style.cssText = 'display:flex;flex-direction:column;gap:0;pointer-events:none;animation:fadein .15s ease';
+  skWrap.style.cssText = 'display:flex;flex-direction:column;gap:0;pointer-events:none';
   skWrap.innerHTML = sk;
   el.appendChild(skWrap);
   window._skCleanup = () => {
@@ -3656,7 +3919,7 @@ function quickAddTask(){
     id: Date.now(), name: val,
     course: COURSES[0] ? COURSES[0].name : 'General',
     type: 'Tarea',
-    due: today.toISOString().split('T')[0],
+    due: localDateKey(today),
     prio: 'med', done: false
   });
   inp.value = '';
@@ -3730,7 +3993,7 @@ function renderSchMini(){
       <div style="width:8px;height:8px;border-radius:50%;background:${b.c};flex-shrink:0"></div>
       <div style="flex:1;min-width:0">
         <div style="font-size:12px;color:var(--t1);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${b.name}</div>
-        <div style="font-size:9.5px;color:var(--t3);font-family:'DM Mono',monospace">${b.t} · ${b.aula}</div>
+        <div style="font-size:9.5px;color:var(--t3);font-family:var(--mono)">${b.t} · ${b.aula}</div>
       </div>
       <span style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:3px;background:${b.c}18;color:${b.c}">${b.tipo}</span>
     </div>`).join('').replace(/border-bottom[^;]+;(?=[^<]*<\/div>\s*$)/,'');
@@ -3840,7 +4103,7 @@ function renderStudyChart(elId){
 function renderExams(){
   const el = document.getElementById('exams-list'); if(!el) return;
   if(!EXAMS.length){ el.innerHTML = '<div style="font-size:11.5px;color:var(--t3);padding:8px 0">Sin exámenes registrados. Usa "+ Nuevo examen" para añadir.</div>'; return; }
-  const sorted = [...EXAMS].sort((a,b) => new Date(a.date) - new Date(b.date));
+  const sorted = [...EXAMS].sort((a,b) => parseLocalDate(a.date) - parseLocalDate(b.date));
   el.innerHTML = sorted.map(e => {
     const d = daysUntil(e.date);
     const bg = d < 0 ? 'var(--s1)' : d <= 5 ? 'var(--danger-dim)' : d <= 14 ? 'var(--amber-dim)' : 'var(--green-dim)';
@@ -4024,10 +4287,14 @@ function renderRendimiento(){
   const isLight = document.documentElement.getAttribute('data-theme') === 'light';
   const gridColor  = isLight ? 'rgba(0,0,0,0.07)'  : 'rgba(255,255,255,0.05)';
   const tickColor  = isLight ? 'rgba(26,34,51,0.45)' : 'rgba(237,230,216,0.35)';
-  const goldHex    = isLight ? '#9a6f20' : '#c8a060';
+  const goldHex    = isLight ? '#C8102E' : '#F2B705';
+  const fillColor  = isLight ? 'rgba(200,16,46,0.07)' : 'rgba(242,183,5,0.08)';
   const greenHex   = isLight ? '#1a9655' : '#46c87e';
   const dangerHex  = isLight ? '#d93030' : '#ff5555';
 
+  // Chart.js bajo demanda: si aún no está, se carga y se vuelve a dibujar
+  // (el resto de la página se pinta igual; el gráfico aparece al terminar la carga)
+  if(chartCanvas && SEMESTERS.length > 0) _esperarChart(renderRendimiento);
   if(chartCanvas && typeof Chart !== 'undefined' && SEMESTERS.length > 0){
     const labels = SEMESTERS.map(s => s.label);
     const gpas   = SEMESTERS.map(s => s.gpa);
@@ -4039,6 +4306,10 @@ function renderRendimiento(){
       _ppChart.data.datasets[0].data = gpas;
       _ppChart.data.datasets[0].pointBackgroundColor = pointColors;
       _ppChart.data.datasets[0].pointBorderColor = pointColors;
+      _ppChart.data.datasets[0].borderColor = goldHex;
+      _ppChart.data.datasets[0].backgroundColor = fillColor;
+      _ppChart.options.scales.x.grid.color = gridColor;
+      _ppChart.options.scales.y.grid.color = gridColor;
       _ppChart.options.scales.x.ticks.color = tickColor;
       _ppChart.options.scales.y.ticks.color = tickColor;
       _ppChart.update('none'); // 'none' = sin animación, más rápido
@@ -4055,10 +4326,11 @@ function renderRendimiento(){
             pointBackgroundColor: pointColors, pointBorderColor: pointColors,
             pointRadius: 5, pointHoverRadius: 7,
             tension: 0.35, fill: true,
-            backgroundColor: isLight ? 'rgba(154,111,32,0.07)' : 'rgba(200,160,96,0.08)'
+            backgroundColor: fillColor
           }]
         },
         options: {
+          animation: false,
           responsive: true, maintainAspectRatio: false,
           plugins: { legend:{display:false}, tooltip:{callbacks:{label:ctx=>' PP: '+ctx.parsed.y.toFixed(2)}} },
           scales: {
@@ -4224,24 +4496,13 @@ Genera ${modeDesc}, en español, con formato de días de la semana (Lun, Mar, Mi
 Sé específico, motivador y conciso. Incluye tiempos aproximados y qué estudiar cada día.
 Máximo 220 palabras. No uses markdown ni asteriscos, solo texto plano con emojis básicos.`;
 
-  try {
-    const resp = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 1000,
-        messages: [{ role: 'user', content: prompt }]
-      })
-    });
-    const data = await resp.json();
-    const text = (data.content || []).map(b => b.text || '').join('');
+  // Mostrar el cronograma (de la IA o pegado a mano)
+  const mostrar = text => {
     out.classList.remove('loading');
     out.textContent = text || 'No se pudo generar el cronograma. Intenta de nuevo.';
-  } catch(e){
-    out.classList.remove('loading');
-    out.textContent = 'Sin conexión a IA. Verifica tu conexión e intenta de nuevo.';
-  }
+  };
+  const text = await askAI(prompt, { contenedor: out, alUsarRespuesta: mostrar });
+  if(text !== null) mostrar(text);
 }
 
 // ══════════════════════════════════════════════
@@ -4257,7 +4518,8 @@ function renderEstadisticas(){
 
 function renderRadarChart(){
   const canvas = document.getElementById('radar-chart');
-  if(!canvas || typeof Chart === 'undefined') return;
+  if(!canvas) return;
+  if(_esperarChart(renderRadarChart)) return; // Chart.js bajo demanda
 
   const isLight = document.documentElement.getAttribute('data-theme') === 'light';
   const gridColor = isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.07)';
@@ -4281,8 +4543,8 @@ function renderRadarChart(){
       datasets: [{
         label: 'Nota final',
         data,
-        borderColor: isLight ? '#9a6f20' : '#c8a060',
-        backgroundColor: isLight ? 'rgba(154,111,32,0.12)' : 'rgba(200,160,96,0.12)',
+        borderColor: isLight ? '#C8102E' : '#F2B705',
+        backgroundColor: isLight ? 'rgba(200,16,46,0.12)' : 'rgba(242,183,5,0.12)',
         borderWidth: 2,
         pointBackgroundColor: colors,
         pointBorderColor: colors,
@@ -4291,6 +4553,7 @@ function renderRadarChart(){
       }]
     },
     options: {
+      animation: false,
       responsive: true,
       maintainAspectRatio: false,
       plugins: { legend: { display: false } },
@@ -4367,7 +4630,7 @@ function renderHeatmap(){
         <div style="height:40px;display:flex;align-items:flex-end;justify-content:center">
           <div style="width:18px;border-radius:3px 3px 0 0;background:var(--blue);opacity:.7;height:${pct}%"></div>
         </div>
-        <div style="font-size:9px;color:var(--t2);font-family:'DM Mono',monospace;margin-top:3px">${dayTotals[i]}h</div>
+        <div style="font-size:9px;color:var(--t2);font-family:var(--mono);margin-top:3px">${dayTotals[i]}h</div>
       </div>`;
     }).join('');
   }
@@ -4451,7 +4714,7 @@ function attRenderStats(){
   ].map(s => `
     <div style="background:var(--n2);border:1px solid var(--b0);border-radius:var(--r);padding:14px 16px">
       <div style="font-size:18px;margin-bottom:4px">${s.ico}</div>
-      <div style="color:${s.color};font-family:'DM Mono',monospace;font-size:22px;font-weight:500">${s.val}</div>
+      <div style="color:${s.color};font-family:var(--mono);font-size:22px;font-weight:500">${s.val}</div>
       <div style="font-size:10.5px;color:var(--t3);margin-top:2px">${s.lbl}</div>
     </div>`).join('');
 
@@ -4511,7 +4774,7 @@ function attRenderLog(){
   }
   const sorted = [...ATT_LOG].sort((a,b) => new Date(b.date+' '+b.time) - new Date(a.date+' '+a.time));
   el.innerHTML = sorted.map(l => {
-    const d = new Date(l.date + 'T12:00:00');
+    const d = parseLocalDate(l.date);
     const dateStr = d.toLocaleDateString('es-PE',{weekday:'short',day:'2-digit',month:'short'});
     return `<div class="att-log-item">
       <span class="att-log-date">${dateStr}</span>
@@ -4551,7 +4814,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function attLoadDayClasses(dateStr){
-  const d = new Date(dateStr + 'T12:00:00');
+  const d = parseLocalDate(dateStr);
   const dayKey = DAY_MAP[d.getDay()];
   const classes = (SCHEDULE[dayKey] || []).filter(b => b.tipo !== 'TUT');
   const listEl  = document.getElementById('att-day-classes-list');
@@ -4591,7 +4854,7 @@ function attToggleSel(key, val, i){
 function attSaveDayModal(){
   const dateStr = document.getElementById('att-day-date')?.value;
   if(!dateStr){ showToast('Selecciona una fecha','warn'); return; }
-  const d = new Date(dateStr + 'T12:00:00');
+  const d = parseLocalDate(dateStr);
   const dayKey = DAY_MAP[d.getDay()];
   const classes = (SCHEDULE[dayKey] || []).filter(b => b.tipo !== 'TUT');
   let saved = 0;
@@ -4735,7 +4998,7 @@ function saveTask(){
   const due = document.getElementById('m-date').value;
   const prio = document.getElementById('m-prio').value;
   if(!name){ showToast('Ingresa un nombre para la tarea', 'warn'); return; }
-  TASKS.push({ id: Date.now(), name, course, type, due: due || new Date().toISOString().split('T')[0], prio, done: false });
+  TASKS.push({ id: Date.now(), name, course, type, due: due || localDateKey(new Date()), prio, done: false });
   document.getElementById('m-name').value = '';
   closeAddModal();
   saveAll();
@@ -4789,6 +5052,8 @@ async function handlePDF(file){
   try {
     bar.style.width = '20%'; status.textContent = 'Leyendo PDF...';
     const ab = await file.arrayBuffer();
+    status.textContent = 'Cargando lector de PDF...';
+    await cargarPdfJs(); // pdf.js se descarga solo la primera vez
     bar.style.width = '40%'; status.textContent = 'Procesando páginas...';
     const pdf = await pdfjsLib.getDocument({data: ab}).promise;
     let text = '';
@@ -5285,12 +5550,12 @@ function exportReportePDF(){
   const html = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
   <title>Reporte de Notas — ${STUDENT.name}</title>
   <style>
-    body { font-family: Arial, sans-serif; padding: 32px; color: #1a2233; }
+    body { font-family: 'IBM Plex Sans', system-ui, sans-serif; padding: 32px; color: #1a2233; }
     h1 { font-size: 20px; margin-bottom: 4px }
     .sub { font-size: 12px; color: #666; margin-bottom: 24px }
     table { width:100%; border-collapse:collapse }
-    th { background:#0c1829; color:#ede6d8; padding:9px 10px; text-align:left; font-size:11px; letter-spacing:.06em }
-    .pp { font-size:28px; font-weight:700; color:#c01828; margin:20px 0 4px }
+    th { background:#14213D; color:#fff; padding:9px 10px; text-align:left; font-size:11px; letter-spacing:.06em }
+    .pp { font-size:28px; font-weight:700; color:#C8102E; margin:20px 0 4px }
     .pp-lbl { font-size:11px; color:#888 }
     .footer { margin-top:32px; font-size:10px; color:#aaa; border-top:1px solid #eee; padding-top:12px }
   </style></head><body>
@@ -5342,24 +5607,17 @@ async function askIA(tipo){
     meta: `Eres un consejero académico universitario. El estudiante tiene PP actual de ${pp?.toFixed(2) ?? 'no calculado'}/20 y meta de 17.0. Sus notas: ${cursos}. Explica qué necesita hacer específicamente para alcanzar 17.0, mencionando en qué cursos debe enfocarse. Sé directo y realista en 3-4 oraciones.`
   };
 
-  try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 1000,
-        messages: [{ role:'user', content: prompts[tipo] }]
-      })
-    });
-    const data = await res.json();
-    const text = data?.content?.[0]?.text || 'No se pudo obtener una respuesta.';
-    bubble.textContent = text;
+  const mostrar = text => {
+    bubble.textContent = text || 'No se pudo obtener una respuesta.';
     bubble.classList.remove('loading');
-  } catch(e){
-    bubble.textContent = _iaOffline(tipo, pp, cursos, urgentes, proxExamen);
-    bubble.classList.remove('loading');
-  }
+  };
+  // Si la IA no responde, el panel incluye el análisis local como orientación
+  const text = await askAI(prompts[tipo], {
+    contenedor: bubble,
+    alUsarRespuesta: mostrar,
+    nota: 'Análisis local: ' + _iaOffline(tipo, pp, cursos, urgentes, proxExamen)
+  });
+  if(text !== null) mostrar(text);
 }
 
 // Fallback sin conexión — análisis local
@@ -5815,10 +6073,11 @@ function renderHistorial(){
 
   // ── Gráfico línea ─────────────────────────────
   const canvas = document.getElementById('hist-chart');
+  if(canvas) _esperarChart(renderHistorial); // Chart.js bajo demanda: redibuja al cargar
   if(canvas && typeof Chart !== 'undefined'){
     const gridColor = isLight ? 'rgba(0,0,0,0.07)' : 'rgba(255,255,255,0.06)';
     const tickColor = isLight ? 'rgba(26,34,51,0.5)' : 'rgba(237,230,216,0.4)';
-    const goldColor = isLight ? '#9a6f20' : '#c8a060';
+    const goldColor = isLight ? '#C8102E' : '#F2B705';
     if(_histChart){ _histChart.destroy(); _histChart = null; }
     _histChart = new Chart(canvas, {
       type: 'line',
@@ -5829,7 +6088,7 @@ function renderHistorial(){
             label: 'PP Semestral',
             data: gpas,
             borderColor: goldColor,
-            backgroundColor: isLight ? 'rgba(154,111,32,0.1)' : 'rgba(200,160,96,0.1)',
+            backgroundColor: isLight ? 'rgba(200,16,46,0.1)' : 'rgba(242,183,5,0.1)',
             borderWidth: 2.5,
             tension: 0.35,
             pointBackgroundColor: gpas.map(g => g === best ? (isLight?'#1a9655':'#46c87e') : goldColor),
@@ -5849,6 +6108,7 @@ function renderHistorial(){
         ]
       },
       options: {
+        animation: false,
         responsive: true, maintainAspectRatio: false,
         plugins: {
           legend: { display: false },
@@ -6362,7 +6622,7 @@ function metRenderStats(){
   ].map(s => `
     <div class="sc-card" style="background:var(--n2);border:1px solid var(--b0);border-radius:var(--r);padding:14px 16px">
       <div style="font-size:18px;margin-bottom:4px">${s.ico}</div>
-      <div class="sc-val" style="color:${s.color};font-family:'DM Mono',monospace;font-size:22px;font-weight:500">${s.val}</div>
+      <div class="sc-val" style="color:${s.color};font-family:var(--mono);font-size:22px;font-weight:500">${s.val}</div>
       <div style="font-size:10.5px;color:var(--t3);margin-top:2px">${s.lbl}</div>
     </div>`).join('');
 }
@@ -6574,7 +6834,7 @@ function exportBackup(){
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url  = URL.createObjectURL(blob);
   const a    = document.createElement('a');
-  const date = new Date().toISOString().split('T')[0];
+  const date = localDateKey(new Date());
   a.href = url; a.download = 'uni-backup-' + date + '.json';
   a.click(); URL.revokeObjectURL(url);
   showToast('Backup exportado', 'ok');
@@ -6598,7 +6858,7 @@ function importBackup(input){
       saveAll();
       applyStudentUI(); refreshBadges();
       const st = document.getElementById('backup-status');
-      if(st){ st.style.display='block'; st.textContent='✓ Backup restaurado correctamente — ' + (data._exported ? new Date(data._exported).toLocaleDateString() : ''); }
+      if(st){ st.style.display='block'; st.textContent='✓ Backup restaurado correctamente — ' + (data._exported ? parseLocalDate(data._exported).toLocaleDateString() : ''); }
       showToast('Datos restaurados', 'ok', 3500);
       renderPage('ajustes');
     } catch(err){ showToast('Error al leer el archivo JSON', 'err'); }
@@ -6775,7 +7035,7 @@ function _buildApunteCard(a) {
   const typeIco = { pdf:'📄', img:'🖼️', txt:'📝', doc:'📘', ppt:'📊' }[a.type] || '📎';
   const hasCourse = a.course && COURSES.find(c=>c.name===a.course);
   const courseColor = hasCourse ? hasCourse.color : 'var(--t3)';
-  const dateStr = a.date ? new Date(a.date).toLocaleDateString('es-PE',{day:'2-digit',month:'short'}) : '';
+  const dateStr = a.date ? parseLocalDate(a.date).toLocaleDateString('es-PE',{day:'2-digit',month:'short'}) : '';
   const tags = (a.tags||[]).slice(0,3).map(t => `<span class="ap-tag">#${t}</span>`).join('');
   const analysisSnippet = a.analysis ? `<div class="ap-card-analysis-preview">${a.analysis.summary||''}</div>` : '';
   const pendingBadge = !a.analysis ? '<span class="ap-pending-badge">Sin analizar</span>' : '<span class="ap-done-badge">✓ Analizado</span>';
@@ -6898,14 +7158,9 @@ Genera exactamente 10 flashcards de estudio de alta calidad. Responde SOLO con J
   ]
 }`;
 
-  try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1000,
-        messages:[{role:'user', content:prompt}] })
-    });
-    const data = await res.json();
-    let raw = (data.content||[]).map(b=>b.text||'').join('').replace(/```json\s*/g,'').replace(/```\s*/g,'').trim();
+  // Convierte el texto JSON (de la IA o pegado) en flashcards; lanza error si no es válido
+  const procesar = texto => {
+    let raw = texto.replace(/```json\s*/g,'').replace(/```\s*/g,'').trim();
     const json = JSON.parse(raw.match(/\{[\s\S]*\}/)[0]);
     const now = Date.now();
     const cards = (json.flashcards||[]).map((fc, i) => ({
@@ -6918,7 +7173,13 @@ Genera exactamente 10 flashcards de estudio de alta calidad. Responde SOLO con J
     _saveFlashcards();
     showToast(`${cards.length} flashcards IA generadas ✓`, 'ok');
     apOpenFlashSession(id);
-  } catch(e) {
+  };
+
+  // Sin contenedor propio: el panel de copiar/pegar se abre en una ventana
+  const text = await askAI(prompt, { alUsarRespuesta: procesar });
+  if(text === null) return;
+  try { procesar(text); }
+  catch(e) {
     showToast('Error generando flashcards IA — usando las locales', 'warn');
     apGenerateFlashcards(id);
   }
@@ -7059,11 +7320,11 @@ function apFlashFinish() {
     <div class="ap-flash-box">
       <div style="text-align:center;padding:20px 0">
         <div style="font-size:48px;margin-bottom:12px">${pct>=80?'🎉':pct>=50?'💪':'📚'}</div>
-        <div style="font-family:'DM Serif Display',serif;font-size:22px;color:var(--t1);margin-bottom:6px">Sesión completada</div>
+        <div style="font-family:var(--sans);font-size:22px;color:var(--t1);margin-bottom:6px">Sesión completada</div>
         <div style="font-size:13px;color:var(--t2);margin-bottom:20px">${s.cards.length} tarjetas · ${pct}% correcto</div>
         <div style="display:flex;gap:16px;justify-content:center;margin-bottom:20px">
-          <div style="text-align:center"><div style="font-size:28px;color:var(--green);font-family:'DM Mono',monospace">${s.correct}</div><div style="font-size:10px;color:var(--t3)">Correctas</div></div>
-          <div style="text-align:center"><div style="font-size:28px;color:var(--danger);font-family:'DM Mono',monospace">${s.wrong}</div><div style="font-size:10px;color:var(--t3)">A repasar</div></div>
+          <div style="text-align:center"><div style="font-size:28px;color:var(--green);font-family:var(--mono)">${s.correct}</div><div style="font-size:10px;color:var(--t3)">Correctas</div></div>
+          <div style="text-align:center"><div style="font-size:28px;color:var(--danger);font-family:var(--mono)">${s.wrong}</div><div style="font-size:10px;color:var(--t3)">A repasar</div></div>
         </div>
         <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
           <button class="met-start-btn" style="flex:none;padding:10px 20px" onclick="apOpenFlashSession('${s.id}')">Repetir sesión</button>
@@ -7173,10 +7434,8 @@ function apProcessFiles(files) {
 
       if(apType === 'pdf') {
         // PDF: extraer texto con pdf.js (lazy load)
-        if(typeof pdfjsLib === 'undefined') {
-          await _loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
-          pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-        }
+        try { await cargarPdfJs(); }
+        catch(err) { console.warn('pdf.js no disponible:', err.message); }
         APUNTES.unshift(apunte);
         _invalidateApuntesCache(); saveApuntes();
         _renderApuntesList(); _renderApuntesStats(); _updateApuntesBadge();
@@ -7230,6 +7489,7 @@ async function _extractDOCXText(arrayBuffer, apunteId) {
 
 async function _extractPDFText(arrayBuffer, apunteId) {
   try {
+    await cargarPdfJs();
     const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
     let text = '';
     const maxPages = Math.min(pdf.numPages, 40); // sube de 20 a 40 páginas
@@ -7309,18 +7569,9 @@ async function apAnalyze(id) {
     ? [{ role:'user', content: userMessage }]
     : [{ role:'user', content: userMessage }];
 
-  try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 1000,
-        messages: prompt
-      })
-    });
-    const data = await res.json();
-    let rawText = (data.content||[]).map(b=>b.text||'').join('');
+  // Aplica el análisis JSON (de la IA o pegado); lanza error si no es válido
+  const procesar = texto => {
+    let rawText = texto;
     rawText = rawText.replace(/```json\s*/g,'').replace(/```\s*/g,'').trim();
     // Extraer solo el JSON si hay texto extra antes/después
     const jsonMatch = rawText.match(/\{[\s\S]*\}/);
@@ -7336,7 +7587,16 @@ async function apAnalyze(id) {
     _renderApuntesStats();
     if(_activeApunteId === id) apOpenDetail(id);
     showToast('Análisis completado ✓', 'ok');
-  } catch(e) {
+  };
+
+  const text = await askAI(null, { messages: prompt, alUsarRespuesta: procesar });
+  if(text === null) {
+    // IA no disponible: restaurar el botón; el panel queda abierto para pegar
+    _renderApuntesList();
+    return false;
+  }
+  try { procesar(text); }
+  catch(e) {
     const fallback = {
       summary: `Apuntes de ${apunte.name} — análisis no disponible sin conexión.`,
       topics: ['Ver contenido manualmente'], keyFormulas: [], examLikely: [],
@@ -7345,8 +7605,9 @@ async function apAnalyze(id) {
     };
     apunte.analysis = fallback;
     saveApuntes(); _renderApuntesList();
-    showToast('Sin conexión — análisis básico generado', 'warn', 3000);
+    showToast('Respuesta de IA no válida — análisis básico generado', 'warn', 3000);
   }
+  return true;
 }
 
 // Schema JSON que la IA debe devolver — centralizado para fácil mantenimiento
@@ -7392,7 +7653,8 @@ async function apAnalyzeAll() {
   showToast(`Analizando ${pending.length} archivo(s)…`, 'info', 3000);
   // Secuencial para no saturar la API
   for(const a of pending) {
-    await apAnalyze(a.id);
+    // Si la IA no está disponible, parar (el panel de copiar/pegar ya está abierto)
+    if(await apAnalyze(a.id) === false) break;
     await new Promise(r => setTimeout(r, 600)); // pequeña pausa entre llamadas
   }
 }
@@ -7532,15 +7794,15 @@ function apOpenDetail(id) {
             </div>
             <div style="display:flex;gap:12px;margin-bottom:12px">
               <div style="text-align:center">
-                <div style="font-size:22px;color:var(--danger);font-family:'DM Mono',monospace">${flashDue}</div>
+                <div style="font-size:22px;color:var(--danger);font-family:var(--mono)">${flashDue}</div>
                 <div style="font-size:10px;color:var(--t3)">Para hoy</div>
               </div>
               <div style="text-align:center">
-                <div style="font-size:22px;color:var(--green);font-family:'DM Mono',monospace">${(_apFlashcards[id]||[]).filter(c=>c.level>=2).length}</div>
+                <div style="font-size:22px;color:var(--green);font-family:var(--mono)">${(_apFlashcards[id]||[]).filter(c=>c.level>=2).length}</div>
                 <div style="font-size:10px;color:var(--t3)">Dominadas</div>
               </div>
               <div style="text-align:center">
-                <div style="font-size:22px;color:var(--gold);font-family:'DM Mono',monospace">${(_apFlashcards[id]||[]).filter(c=>c.level===0).length}</div>
+                <div style="font-size:22px;color:var(--gold);font-family:var(--mono)">${(_apFlashcards[id]||[]).filter(c=>c.level===0).length}</div>
                 <div style="font-size:10px;color:var(--t3)">Nuevas</div>
               </div>
             </div>
@@ -7591,7 +7853,7 @@ function apCreateStudyTask(id) {
     id: Date.now(), name: `Estudiar: ${a.name} (${topics})`,
     course: a.course || (COURSES[0]?.name||'General'),
     type: 'Tarea', prio: 'med',
-    due: due.toISOString().split('T')[0], done: false
+    due: localDateKey(due), done: false
   });
   saveAll(); refreshBadges();
   showToast('Tarea de estudio creada ✓', 'ok');
@@ -7662,71 +7924,32 @@ async function apSendChat(id) {
     ? [{ role:'user', content: `${docCtx}\n\nPrimera pregunta: ${q}` }]
     : _apChatHistory[id].slice(-10); // últimos 10 mensajes para no exceder tokens
 
-  try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 1000,
-        stream: true,
-        messages: apiMessages
-      })
-    });
-
+  // Pinta la respuesta en la burbuja y la guarda en el historial
+  const pintar = (texto, conCursor) => {
     const aiEl = document.getElementById(aiId);
-    if(!res.ok || !res.body) throw new Error('stream error');
+    if(aiEl) aiEl.innerHTML = texto.replace(/\n/g,'<br>') + (conCursor ? '<span class="ap-cursor">▋</span>' : '');
+    msgs.scrollTop = msgs.scrollHeight;
+  };
 
-    // ── Streaming con ReadableStream ──────────────────────────────────────
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let fullText = '';
-
-    while(true) {
-      const { done, value } = await reader.read();
-      if(done) break;
-      const chunk = decoder.decode(value, { stream: true });
-      // Los eventos SSE de Anthropic tienen formato "data: {...}\n\n"
-      chunk.split('\n').forEach(line => {
-        if(!line.startsWith('data: ')) return;
-        try {
-          const json = JSON.parse(line.slice(6));
-          if(json.type === 'content_block_delta' && json.delta?.text) {
-            fullText += json.delta.text;
-            if(aiEl) aiEl.innerHTML = fullText.replace(/\n/g,'<br>') + '<span class="ap-cursor">▋</span>';
-            msgs.scrollTop = msgs.scrollHeight;
-          }
-        } catch(e) {}
-      });
-    }
-
-    // Quitar cursor al terminar
-    if(aiEl) aiEl.innerHTML = fullText.replace(/\n/g,'<br>');
-
-    // Guardar respuesta IA en historial
-    _apChatHistory[id].push({ role:'assistant', content: fullText });
-
-  } catch(e) {
-    // Fallback sin streaming (red lenta / error)
-    try {
-      const res2 = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: 'claude-sonnet-4-20250514',
-          max_tokens: 1000,
-          messages: apiMessages
-        })
-      });
-      const data = await res2.json();
-      const text = (data.content||[]).map(b=>b.text||'').join('');
-      const aiEl = document.getElementById(aiId);
-      if(aiEl) aiEl.innerHTML = text.replace(/\n/g,'<br>');
+  try {
+    // Streaming con respaldo sin streaming (dentro de askAI)
+    const text = await askAI(null, {
+      messages: apiMessages,
+      stream: true,
+      alFragmento: t => pintar(t, true),
+      contenedor: document.getElementById(aiId),
+      alUsarRespuesta: texto => {
+        // Respuesta pegada a mano: se recupera la pregunta en el historial
+        _apChatHistory[id].push({ role:'user', content: q });
+        _apChatHistory[id].push({ role:'assistant', content: texto });
+        pintar(texto, false);
+      }
+    });
+    if(text !== null) {
+      pintar(text, false);
       _apChatHistory[id].push({ role:'assistant', content: text });
-    } catch(e2) {
-      const aiEl = document.getElementById(aiId);
-      if(aiEl) aiEl.textContent = 'Sin conexión. Intenta de nuevo.';
-      _apChatHistory[id].pop(); // revertir push del usuario
+    } else {
+      _apChatHistory[id].pop(); // revertir push del usuario hasta que se pegue una respuesta
     }
   } finally {
     inp.disabled = false; inp.focus();
@@ -7784,13 +8007,13 @@ function apSetView(v) {
 .ap-dz-sub { font-size: 10.5px; color: var(--t3) }
 
 .ap-toolbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:14px }
-.ap-search { flex:1; min-width:180px; background:var(--n3); border:1px solid var(--b0); border-radius:var(--rs); color:var(--t1); font-family:'Syne',sans-serif; font-size:12.5px; padding:7px 12px; outline:none; transition:border-color .18s }
+.ap-search { flex:1; min-width:180px; background:var(--n3); border:1px solid var(--b0); border-radius:var(--rs); color:var(--t1); font-family:var(--sans); font-size:12.5px; padding:7px 12px; outline:none; transition:border-color .18s }
 .ap-search:focus { border-color: var(--b2) }
-.ap-view-btn { background:var(--s1); border:1px solid var(--b0); color:var(--t3); border-radius:var(--rs); padding:6px 12px; cursor:pointer; font-family:'Syne',sans-serif; font-size:11.5px; transition:all .15s }
+.ap-view-btn { background:var(--s1); border:1px solid var(--b0); color:var(--t3); border-radius:var(--rs); padding:6px 12px; cursor:pointer; font-family:var(--sans); font-size:11.5px; transition:all .15s }
 .ap-view-btn.active, .ap-view-btn:hover { background:var(--gold-dim); border-color:var(--gold-b); color:var(--gold) }
 
 .ap-filters { display:flex; gap:7px; flex-wrap:wrap; margin-bottom:14px }
-.ap-filter-btn { background:var(--s1); border:1px solid var(--b0); color:var(--t2); border-radius:20px; padding:4px 12px; font-size:11px; cursor:pointer; font-family:'Syne',sans-serif; transition:all .15s }
+.ap-filter-btn { background:var(--s1); border:1px solid var(--b0); color:var(--t2); border-radius:20px; padding:4px 12px; font-size:11px; cursor:pointer; font-family:var(--sans); transition:all .15s }
 .ap-filter-btn:hover { background:var(--s2); color:var(--t1) }
 .ap-filter-btn.active { background:var(--gold-dim); border-color:var(--gold-b); color:var(--gold); font-weight:600 }
 .ap-tag-btn.active { background:var(--blue-dim); border-color:var(--blue-b); color:var(--blue) }
@@ -7813,7 +8036,7 @@ function apSetView(v) {
 .ap-tag { font-size:9.5px; padding:1px 7px; border-radius:8px; background:var(--blue-dim); color:var(--blue); border:1px solid var(--blue-b) }
 .ap-card-analysis-preview { font-size:10.5px; color:var(--t3); line-height:1.45; margin-bottom:8px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
 .ap-card-actions { display:flex; gap:6px; align-items:center }
-.ap-action-btn { flex:1; background:var(--gold-dim); border:1px solid var(--gold-b); color:var(--gold); border-radius:var(--rxs); font-size:10.5px; font-weight:600; padding:5px 10px; cursor:pointer; font-family:'Syne',sans-serif; transition:all .15s }
+.ap-action-btn { flex:1; background:var(--gold-dim); border:1px solid var(--gold-b); color:var(--gold); border-radius:var(--rxs); font-size:10.5px; font-weight:600; padding:5px 10px; cursor:pointer; font-family:var(--sans); transition:all .15s }
 .ap-action-btn:hover { background:var(--gold); color:var(--n0) }
 .ap-del-btn { flex:0; background:var(--danger-dim); border-color:rgba(255,85,85,.2); color:var(--danger); padding:5px 9px }
 .ap-del-btn:hover { background:var(--danger); color:#fff }
@@ -7825,7 +8048,7 @@ function apSetView(v) {
 /* Detail panel */
 .ap-detail-panel { background:var(--n2); border:1px solid var(--b0); border-radius:var(--r); padding:18px; position:sticky; top:72px; max-height:calc(100vh - 100px); overflow-y:auto }
 .ap-detail-head { display:flex; align-items:flex-start; gap:12px; margin-bottom:16px; padding-bottom:14px; border-bottom:1px solid var(--b0) }
-.ap-detail-title { font-family:'DM Serif Display',serif; font-size:17px; color:var(--t1); letter-spacing:-.3px; min-height:24px }
+.ap-detail-title { font-family:var(--sans); font-size:17px; color:var(--t1); letter-spacing:-.3px; min-height:24px }
 
 .ap-analysis-block { background:var(--n3); border:1px solid var(--b0); border-radius:var(--rm); padding:13px 14px; margin-bottom:10px }
 .ap-block-label { font-size:9px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--t3); margin-bottom:8px }
@@ -7860,13 +8083,12 @@ function apSetView(v) {
 .ap-chat-user { background:var(--gold-dim); border:1px solid var(--gold-b); color:var(--t1); align-self:flex-end }
 .ap-chat-ai { background:var(--blue-dim); border:1px solid var(--blue-b); color:var(--t2); align-self:flex-start }
 .ap-chat-input-row { display:flex; gap:7px }
-.ap-chat-in { flex:1; background:var(--n3); border:1px solid var(--b0); border-radius:var(--rs); color:var(--t1); font-family:'Syne',sans-serif; font-size:12px; padding:7px 10px; outline:none }
+.ap-chat-in { flex:1; background:var(--n3); border:1px solid var(--b0); border-radius:var(--rs); color:var(--t1); font-family:var(--sans); font-size:12px; padding:7px 10px; outline:none }
 .ap-chat-in:focus { border-color:var(--b2) }
 .ap-chat-in:disabled { opacity:.45; cursor:not-allowed }
 
-/* Cursor de streaming parpadeante */
-@keyframes ap-blink { 0%,100%{opacity:1} 50%{opacity:0} }
-.ap-cursor { display:inline-block; color:var(--blue); animation:ap-blink .8s ease infinite; font-weight:700; margin-left:1px }
+/* Cursor de streaming */
+.ap-cursor { display:inline-block; color:var(--blue); font-weight:700; margin-left:1px }
 
 /* Tablas detectadas por IA */
 .ap-table-item { display:flex; align-items:flex-start; gap:8px; padding:6px 0; border-bottom:1px solid var(--b0); font-size:12px; color:var(--t2) }
@@ -7874,20 +8096,20 @@ function apSetView(v) {
 .ap-table-ico { color:var(--purple); flex-shrink:0; margin-top:1px }
 
 /* OCR text block — texto extraído de imagen */
-.ap-ocr-block { background:var(--n4); border:1px solid var(--b1); border-radius:var(--rs); padding:10px 12px; font-size:11.5px; color:var(--t2); line-height:1.65; font-family:'DM Mono',monospace; white-space:pre-wrap; max-height:180px; overflow-y:auto; margin-top:6px }
+.ap-ocr-block { background:var(--n4); border:1px solid var(--b1); border-radius:var(--rs); padding:10px 12px; font-size:11.5px; color:var(--t2); line-height:1.65; font-family:var(--mono); white-space:pre-wrap; max-height:180px; overflow-y:auto; margin-top:6px }
 
 /* Badge de páginas del PDF */
 .ap-pages-badge { font-size:9.5px; color:var(--t3); padding:2px 7px; border-radius:8px; background:var(--s1); border:1px solid var(--b0) }
 
 /* Botón limpiar historial de chat */
-.ap-chat-clear { background:none; border:none; color:var(--t3); font-size:10px; cursor:pointer; font-family:'Syne',sans-serif; transition:color .15s; padding:0 }
+.ap-chat-clear { background:none; border:none; color:var(--t3); font-size:10px; cursor:pointer; font-family:var(--sans); transition:color .15s; padding:0 }
 .ap-chat-clear:hover { color:var(--danger) }
 .ap-chat-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px }
 .ap-chat-label { font-size:9px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--t3) }
 
 /* ── TABS del panel de detalle ── */
 .ap-detail-tabs { display:flex; gap:4px; margin:12px 0 10px; border-bottom:1px solid var(--b0); padding-bottom:8px; flex-wrap:wrap }
-.ap-detail-tab { background:none; border:none; color:var(--t3); font-family:'Syne',sans-serif; font-size:11.5px; font-weight:500; padding:5px 12px; cursor:pointer; border-radius:var(--rs) var(--rs) 0 0; transition:all .15s; position:relative; bottom:-1px; border-bottom:2px solid transparent }
+.ap-detail-tab { background:none; border:none; color:var(--t3); font-family:var(--sans); font-size:11.5px; font-weight:500; padding:5px 12px; cursor:pointer; border-radius:var(--rs) var(--rs) 0 0; transition:all .15s; position:relative; bottom:-1px; border-bottom:2px solid transparent }
 .ap-detail-tab:hover { color:var(--t1); background:var(--s1) }
 .ap-detail-tab.active { color:var(--gold); border-bottom-color:var(--gold); background:var(--gold-dim) }
 
@@ -7904,7 +8126,7 @@ function apSetView(v) {
 
 /* Meta: contador + source + scores */
 .ap-flash-meta { display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap }
-.ap-flash-counter { font-size:11px; color:var(--t3); font-family:'DM Mono',monospace }
+.ap-flash-counter { font-size:11px; color:var(--t3); font-family:var(--mono) }
 .ap-flash-source-badge { font-size:9px; font-weight:700; padding:2px 7px; border-radius:8px; background:var(--blue-dim); color:var(--blue); text-transform:uppercase; letter-spacing:.05em }
 .ap-flash-close { margin-left:auto; background:var(--s1); border:1px solid var(--b0); color:var(--t3); width:24px; height:24px; border-radius:50%; cursor:pointer; font-size:13px; display:flex; align-items:center; justify-content:center; transition:all .15s; flex-shrink:0 }
 .ap-flash-close:hover { background:var(--danger-dim); color:var(--danger) }
@@ -7922,7 +8144,7 @@ function apSetView(v) {
 
 /* Botones de respuesta */
 .ap-flash-actions { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px }
-.ap-flash-btn { padding:10px 6px; border-radius:var(--rs); font-family:'Syne',sans-serif; font-size:12px; font-weight:600; cursor:pointer; border:1px solid transparent; transition:all .15s }
+.ap-flash-btn { padding:10px 6px; border-radius:var(--rs); font-family:var(--sans); font-size:12px; font-weight:600; cursor:pointer; border:1px solid transparent; transition:all .15s }
 .ap-flash-wrong   { background:var(--danger-dim); color:var(--danger); border-color:rgba(255,85,85,.25) }
 .ap-flash-wrong:hover { background:var(--danger); color:#fff }
 .ap-flash-hard    { background:var(--amber-dim); color:var(--amber); border-color:rgba(240,168,64,.25) }
@@ -7940,74 +8162,6 @@ function apSetView(v) {
 
 </script>
 
-<!-- ════════════════════════════════════
-     PAGE: APUNTES IA
-════════════════════════════════════ -->
-<main class="main fade" id="page-apuntes">
-  <div class="ph">
-    <div>
-      <div class="pt">Apuntes & Análisis IA</div>
-      <span class="ps">Sube tus apuntes — la IA identifica qué mejorar, fórmulas clave y preguntas de examen</span>
-    </div>
-    <div class="ph-actions">
-      <button class="qa-btn" onclick="document.getElementById('ap-file-in').click()">+ Subir archivo</button>
-      <button class="qa-btn" style="background:var(--s1);border:1px solid var(--b1);color:var(--t2)" onclick="apAnalyzeAll()">✦ Analizar todos</button>
-    </div>
-  </div>
-
-  <!-- Drop zone -->
-  <div class="ap-dropzone" id="ap-dropzone"
-    onclick="document.getElementById('ap-file-in').click()"
-    ondragover="event.preventDefault();this.classList.add('ap-drag')"
-    ondragleave="this.classList.remove('ap-drag')"
-    ondrop="apHandleDrop(event)">
-    <div class="ap-dropzone-inner">
-      <div class="ap-dz-ico">📂</div>
-      <div class="ap-dz-title">Arrastra tus apuntes aquí o haz clic para seleccionar</div>
-      <div class="ap-dz-sub">PDF, imágenes (fotos de apuntes), TXT, DOCX, PPT · Múltiples archivos a la vez</div>
-    </div>
-  </div>
-
-  <!-- Dropzone colapsada (se muestra cuando ya hay archivos) -->
-  <div id="ap-dropzone-collapsed" class="ap-dropzone-collapsed" style="display:none"
-    onclick="document.getElementById('ap-file-in').click()"
-    ondragover="event.preventDefault();this.style.borderColor='var(--gold)'"
-    ondragleave="this.style.borderColor=''"
-    ondrop="apHandleDrop(event)">
-  </div>
-
-  <input type="file" id="ap-file-in" multiple
-    accept=".pdf,.txt,.png,.jpg,.jpeg,.webp,.doc,.docx,.ppt,.pptx"
-    style="display:none"
-    onchange="apProcessFiles(this.files);this.value=''">
-
-  <!-- Stats -->
-  <div class="stats" id="ap-stats-row"></div>
-
-  <!-- Filters -->
-  <div id="ap-filters" class="ap-filters"></div>
-
-  <!-- Toolbar -->
-  <div class="ap-toolbar">
-    <input type="search" class="ap-search" id="ap-search"
-      placeholder="Buscar por nombre, tema o tag…"
-      oninput="apSetSearch(this.value)">
-    <button class="ap-view-btn active" id="ap-view-grid" onclick="apSetView('grid')">⊞ Cuadrícula</button>
-    <button class="ap-view-btn" id="ap-view-list" onclick="apSetView('list')">☰ Lista</button>
-  </div>
-
-  <!-- Main layout: grid + detail panel -->
-  <div class="ap-layout">
-    <div id="ap-grid"></div>
-    <div class="ap-detail-panel" id="ap-detail-panel">
-      <div class="ap-empty" style="margin-top:40px">
-        <div style="font-size:28px;margin-bottom:10px">✦</div>
-        <div style="font-size:13px;color:var(--t2)">Selecciona un archivo</div>
-        <div style="font-size:11px;color:var(--t3);margin-top:5px">para ver el análisis detallado</div>
-      </div>
-    </div>
-  </div>
-</main>
 
 </body>
 </html>

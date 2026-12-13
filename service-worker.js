@@ -1,4 +1,4 @@
-const CACHE_NAME = 'uni-ucsm-v6';
+const CACHE_NAME = 'uni-ucsm-v8';
 const BASE = '/Uni/';
 
 // Archivos estáticos a cachear al instalar
@@ -7,7 +7,7 @@ const BASE = '/Uni/';
 const STATIC_ASSETS = [
   BASE + 'uni.html',
   BASE + 'manifest.json',
-  'https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Syne:wght@400;500;600;700&display=swap'
+  'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap'
 ];
 
 // ── INSTALL: cachear archivos estáticos ──────────────────────────────────────
@@ -30,14 +30,33 @@ self.addEventListener('activate', event => {
   );
 });
 
-// ── FETCH: cache-first para estáticos, red-first para el resto ───────────────
+// ── FETCH: red primero para la página, cache-first para fuentes/CDN ─────────
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
 
   const url = event.request.url;
 
-  // Archivos propios + CDN estáticos: cache-first
-  const isStatic = STATIC_ASSETS.some(a => url.includes(a.replace(BASE, '')))
+  // Navegaciones y uni.html: red primero (para recibir siempre la versión
+  // nueva publicada en GitHub) y caché como respaldo sin conexión.
+  const esPagina = event.request.mode === 'navigate' || url.includes('uni.html');
+  if (esPagina) {
+    event.respondWith(
+      fetch(event.request)
+        .then(response => {
+          if (response && response.status === 200 && response.type !== 'opaque') {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then(c => c.put(event.request, clone));
+          }
+          return response;
+        })
+        .catch(() => caches.match(event.request, { ignoreSearch: true })
+          .then(cached => cached || caches.match(BASE + 'uni.html')))
+    );
+    return;
+  }
+
+  // Fuentes, CDN y manifest: cache-first
+  const isStatic = STATIC_ASSETS.some(a => a !== BASE + 'uni.html' && url.includes(a.replace(BASE, '')))
     || url.includes('fonts.googleapis')
     || url.includes('fonts.gstatic')
     || url.includes('cdnjs.cloudflare.com');
@@ -51,7 +70,7 @@ self.addEventListener('fetch', event => {
           const clone = response.clone();
           caches.open(CACHE_NAME).then(c => c.put(event.request, clone));
           return response;
-        }).catch(() => caches.match(BASE + 'uni.html'));
+        }).catch(() => Response.error()); // sin red: no devolver HTML en lugar de un script
       })
     );
     return;
