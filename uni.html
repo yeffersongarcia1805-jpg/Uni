@@ -2081,9 +2081,10 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
         </div>
         <div id="task-mini"></div>
         <div class="qa-row">
-          <input type="text" class="qa-in" id="qa-input" placeholder="Nueva tarea rápida…" onkeydown="if(event.key==='Enter')quickAddTask()">
-          <button class="qa-btn" onclick="quickAddTask()">+ Añadir</button>
+          <input type="text" class="qa-in" id="qa-input" placeholder="Ej.: informe vie 18h #concreto" oninput="quickAddPreview('qa')" onkeydown="if(event.key==='Enter')quickAddTask('qa')">
+          <button class="qa-btn" onclick="quickAddTask('qa')">+ Añadir</button>
         </div>
+        <div class="qa-preview" id="qa-preview" style="display:none;font-size:11px;color:var(--t2);margin-top:6px"></div>
       </div>
       <!-- Deadlines -->
       <div class="card">
@@ -2163,7 +2164,12 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
   <!-- Vista lista -->
   <div id="task-list-view">
     <div class="card">
-      <div id="task-full"></div>
+      <div class="qa-row">
+        <input type="text" class="qa-in" id="qat-input" placeholder="Ej.: informe vie 18h #concreto" oninput="quickAddPreview('qat')" onkeydown="if(event.key==='Enter')quickAddTask('qat')">
+        <button class="qa-btn" onclick="quickAddTask('qat')">+ Añadir</button>
+      </div>
+      <div class="qa-preview" id="qat-preview" style="display:none;font-size:11px;color:var(--t2);margin-top:6px"></div>
+      <div id="task-full" style="margin-top:10px"></div>
     </div>
   </div>
   <!-- Vista calendario -->
@@ -2200,6 +2206,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
   </div>
   <div class="ph-actions" style="margin-bottom:4px">
     <button class="tbtn" onclick="openExamModal()">+ Nuevo examen</button>
+    <button class="tbtn" onclick="exportarCalendario()">📆 Exportar a calendario</button>
   </div>
   <div class="card"><div id="exams-list"></div></div>
 </main>
@@ -2209,6 +2216,9 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
 ════════════════════════════════════ -->
 <main class="main fade" id="page-horario">
   <div class="ph"><div class="pt">Horario semanal</div><span class="ps">Ingeniería Civil · UCSM</span></div>
+  <div class="ph-actions" style="margin-bottom:4px">
+    <button class="tbtn" onclick="exportarCalendario()">📆 Exportar a calendario</button>
+  </div>
   <div class="card"><div id="sch-full"></div></div>
   <div class="card">
     <div class="card-head"><span class="card-title">Compartir horario</span></div>
@@ -2231,7 +2241,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
   <div class="ph"><div class="pt">Cursos & Calculadora de Notas</div><span class="ps">Sistema UCSM — Escala 0–20</span></div>
   <div class="infobox">
     <div class="infobox-dot"></div>
-    <span><strong style="color:var(--t1)">Fórmula UCSM:</strong> P.FINAL = promedio ponderado de teoría (N1+N2+N3) y práctica (N1+N2+N3) según créditos CR.T y CR.P. Aprobación ≥ 11.</span>
+    <span><strong style="color:var(--t1)">Fórmula UCSM:</strong> P.FINAL = promedio ponderado de teoría (N1+N2+N3) y práctica (N1+N2+N3) según créditos CR.T y CR.P. Aprobación ≥ 12.</span>
   </div>
   <!-- Simulador -->
   <div class="sim-card">
@@ -3129,6 +3139,11 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
 // loadScript(url) inserta la etiqueta script una sola vez y devuelve siempre la
 // misma promesa para esa URL (memorizada). Si falla, se borra de la memoria
 // para poder reintentar más tarde.
+// esc(): escapa texto antes de insertarlo con innerHTML (&, <, >, " y ')
+function esc(s){
+  return s == null ? '' : String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+}
+const NOTA_MIN = 12; // Nota mínima aprobatoria UCSM (confirmada por el usuario, 14-dic-2026)
 const _scriptPromesas = {};
 function loadScript(url){
   if(_scriptPromesas[url]) return _scriptPromesas[url];
@@ -3145,16 +3160,44 @@ function loadScript(url){
 // Alias usado por código anterior (antes no existía y fallaba)
 const _loadScript = loadScript;
 
-const PDFJS_URL        = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
-const PDFJS_WORKER_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+// PDF.js 4.10.38 (sin CVE-2024-4367). La 4.x solo se publica como módulo ESM (.mjs).
+const PDFJS_URL        = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs';
+const PDFJS_WORKER_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
+const DOMPURIFY_URL    = 'https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.2.6/purify.min.js';
 const CHARTJS_URL      = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js';
 
 // pdf.js: solo se descarga al importar un PDF
+let _pdfjsPromesa = null;
 async function cargarPdfJs(){
-  if(typeof pdfjsLib === 'undefined') await loadScript(PDFJS_URL);
-  if(typeof pdfjsLib === 'undefined'){ delete _scriptPromesas[PDFJS_URL]; throw new Error('pdf.js no se cargó'); }
-  pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
-  return pdfjsLib;
+  if(window.pdfjsLib) return window.pdfjsLib;
+  if(!_pdfjsPromesa){
+    _pdfjsPromesa = import(PDFJS_URL).then(m => {
+      if(!m || !m.getDocument){ throw new Error('pdf.js no se cargó'); }
+      m.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
+      window.pdfjsLib = m;
+      return m;
+    }).catch(err => { _pdfjsPromesa = null; throw err; });
+  }
+  return _pdfjsPromesa;
+}
+
+// DOMPurify: solo se descarga cuando hay que mostrar HTML con formato (respuestas de IA)
+function cargarDOMPurify(){
+  if(window.DOMPurify) return Promise.resolve(window.DOMPurify);
+  return loadScript(DOMPURIFY_URL).then(() => {
+    if(!window.DOMPurify){ delete _scriptPromesas[DOMPURIFY_URL]; throw new Error('DOMPurify no se cargó'); }
+    return window.DOMPurify;
+  });
+}
+// Texto de IA -> HTML con formato mínimo (negrita, código, saltos). Primero se escapa
+// todo y luego se sanea con DOMPurify (si ya está cargado) permitiendo solo etiquetas simples.
+function htmlRico(texto){
+  let h = esc(texto)
+    .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+    .replace(/\n/g, '<br>');
+  if(window.DOMPurify) h = window.DOMPurify.sanitize(h, { ALLOWED_TAGS:['strong','code','br','em'], ALLOWED_ATTR:[] });
+  return h;
 }
 
 // Chart.js: se descarga antes de dibujar el primer gráfico
@@ -3261,9 +3304,7 @@ function _textoInstruccion(messages){
   return messages.map(m => (m.role === 'assistant' ? 'Asistente: ' : 'Usuario: ') + aTexto(m.content)).join('\n\n');
 }
 
-function _escHTML(s){
-  return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-}
+function _escHTML(s){ return esc(s); }
 
 // Panel amable de copiar / pegar
 function mostrarPanelIA(instruccion, opciones = {}){
@@ -3367,7 +3408,9 @@ function showToast(msg, type='ok', duration=2800){
   const t = document.createElement('div');
   t.className = 'toast';
   t.style.borderColor = colors[type] || 'var(--b1)';
-  t.innerHTML = `<span class="toast-ico" style="color:${colors[type]}">${ico}</span><span>${msg}</span>`;
+  const si = document.createElement('span'); si.className = 'toast-ico'; si.style.color = colors[type] || ''; si.textContent = ico;
+  const sm = document.createElement('span'); sm.textContent = msg == null ? '' : String(msg);
+  t.append(si, sm);
   container.appendChild(t);
   setTimeout(() => {
     t.classList.add('out');
@@ -3481,7 +3524,7 @@ function renderNotifPanel(){
   body.innerHTML = items.map(n => `
     <div class="notif-item">
       <span class="notif-ico">${n.ico}</span>
-      <div><div class="notif-text">${n.text}</div><div class="notif-sub">${n.sub}</div></div>
+      <div><div class="notif-text">${esc(n.text)}</div><div class="notif-sub">${esc(n.sub)}</div></div>
     </div>`).join('');
 }
 
@@ -3500,7 +3543,7 @@ function refreshNotifDot(){
 // ══════════════════════════════════════════════
 function openExamModal(id){
   const sel = document.getElementById('e-course');
-  if(sel) sel.innerHTML = COURSES.map(c => `<option>${c.name}</option>`).join('');
+  if(sel) sel.innerHTML = COURSES.map(c => `<option>${esc(c.name)}</option>`).join('');
   const idField = document.getElementById('e-id');
   const titleEl = document.getElementById('emod-title');
   if(id !== undefined){
@@ -3706,7 +3749,7 @@ function gradeColor(v){
   if(v === null) return 'var(--t3)';
   if(v >= 17) return 'var(--green)';
   if(v >= 14) return 'var(--blue)';
-  if(v >= 11) return 'var(--gold)';
+  if(v >= NOTA_MIN) return 'var(--gold)';
   return 'var(--danger)';
 }
 
@@ -3827,10 +3870,10 @@ function applyStudentUI(){
   if(chip) chip.textContent = STUDENT.cycleChip;
   // Timer course select
   const sel = document.getElementById('tsel');
-  if(sel) sel.innerHTML = COURSES.map(c => `<option>${c.name}</option>`).join('');
+  if(sel) sel.innerHTML = COURSES.map(c => `<option>${esc(c.name)}</option>`).join('');
   // Modal course select
   const ms = document.getElementById('m-course');
-  if(ms) ms.innerHTML = COURSES.map(c => `<option>${c.name}</option>`).join('');
+  if(ms) ms.innerHTML = COURSES.map(c => `<option>${esc(c.name)}</option>`).join('');
 }
 
 function saveStudentData(){
@@ -3869,10 +3912,10 @@ function renderTasks(el, tasks){
     d.innerHTML = `<div class="prio-dot p${t.prio}_"></div>
       <div class="task-chk ${t.done ? 'done' : ''}" onclick="toggleTask(${t.id})"></div>
       <div class="task-body">
-        <div class="task-name ${t.done ? 'done' : ''}">${t.name}</div>
+        <div class="task-name ${t.done ? 'done' : ''}">${esc(t.name)}</div>
         <div class="task-meta">
-          <span class="tag" style="background:${c}18;color:${c}">${t.course}</span>
-          <span class="tag" style="background:var(--s1);color:var(--t3)">${t.type}</span>
+          <span class="tag" style="background:${c}18;color:${c}">${esc(t.course)}</span>
+          <span class="tag" style="background:var(--s1);color:var(--t3)">${esc(t.type)}</span>
         </div>
       </div>
       <span class="${dueCls}">${txt}</span>`;
@@ -3904,28 +3947,262 @@ function refreshBadges(){
   if(riskEl){
     if(atRisk.length){
       riskEl.style.display = 'flex';
-      riskEl.innerHTML = `<div class="risk-alert"><span class="risk-alert-ico">⚠️</span><span><strong>Riesgo de inhabilitación:</strong> ${atRisk.map(a=>a.name).join(', ')} — asistencia por debajo del 75%</span></div>`;
+      riskEl.innerHTML = `<div class="risk-alert"><span class="risk-alert-ico">⚠️</span><span><strong>Riesgo de inhabilitación:</strong> ${esc(atRisk.map(a=>a.name).join(', '))} — asistencia por debajo del 75%</span></div>`;
     } else { riskEl.style.display = 'none'; }
   }
   refreshNotifDot();
   refreshBnBadge();
 }
 
-function quickAddTask(){
-  const inp = document.getElementById('qa-input');
+// <quickadd>
+function parseQuickAdd(texto, hoy, cursos) {
+  function norm(s) {
+    return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  }
+  function formatLocalDate(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  function addDaysLocal(base, offset) {
+    return new Date(base.getFullYear(), base.getMonth(), base.getDate() + offset);
+  }
+  function isValidDateParts(y, m, d) {
+    if (m < 1 || m > 12 || d < 1 || d > 31) return false;
+    const t = new Date(y, m - 1, d);
+    return t.getFullYear() === y && t.getMonth() === m - 1 && t.getDate() === d;
+  }
+  const L = 'a-zA-ZáéíóúüñÁÉÍÓÚÜÑ';
+  const baseHoy = hoy instanceof Date && !Number.isNaN(hoy.getTime()) ? hoy : new Date();
+  const listaCursos = Array.isArray(cursos) ? cursos : [];
+  let work = String(texto || '').normalize('NFC');
+  const tipo = /^(?:examen|parcial)\b/.test(norm(work).trimStart()) ? 'examen' : 'tarea';
+
+  let cursoId = null, cursoNombre = null;
+  const tagRegex = /(?:^|\s)(#([^\s]+))/g;
+  let tm;
+  while ((tm = tagRegex.exec(work)) !== null) {
+    const tn = norm(tm[2]);
+    if (!tn) continue;
+    const found = listaCursos.find(c => norm(c.nombre) === tn) ||
+      listaCursos.find(c => norm(c.nombre).startsWith(tn)) ||
+      listaCursos.find(c => norm(c.nombre).includes(tn));
+    if (found) {
+      cursoId = String(found.id); cursoNombre = found.nombre;
+      const hs = tm.index + tm[0].indexOf('#');
+      work = work.slice(0, hs) + ' ' + work.slice(hs + tm[1].length);
+      break;
+    }
+  }
+
+  let fecha = null;
+  const mF = work.match(/(?<!\d)(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?(?!\d|\/)/);
+  if (mF) {
+    const dd = +mF[1], mm = +mF[2], yy = mF[3] ? +mF[3] : baseHoy.getFullYear();
+    if (isValidDateParts(yy, mm, dd)) {
+      fecha = formatLocalDate(new Date(yy, mm - 1, dd));
+      work = work.slice(0, mF.index) + ' ' + work.slice(mF.index + mF[0].length);
+    }
+  }
+  if (!fecha) {
+    const rel = [
+      [new RegExp(`(?<![${L}])pasado\\s+ma[nñ]ana(?![${L}])`, 'i'), 2],
+      [new RegExp(`(?<![${L}])ma[nñ]ana(?![${L}])`, 'i'), 1],
+      [new RegExp(`(?<![${L}])hoy(?![${L}])`, 'i'), 0],
+    ];
+    for (const [re, off] of rel) {
+      const m = work.match(re);
+      if (m) {
+        fecha = formatLocalDate(addDaysLocal(baseHoy, off));
+        work = work.slice(0, m.index) + ' ' + work.slice(m.index + m[0].length);
+        break;
+      }
+    }
+  }
+  if (!fecha) {
+    const diaMap = { dom: 0, domingo: 0, lun: 1, lunes: 1, mar: 2, martes: 2, mie: 3, miercoles: 3,
+      jue: 4, jueves: 4, vie: 5, viernes: 5, sab: 6, sabado: 6 };
+    const reDia = new RegExp(`(?<![${L}])(domingo|dom|lunes|lun|martes|mar|mi[eé]rcoles|mi[eé]|jueves|jue|viernes|vie|s[aá]bado|s[aá]b)(?![${L}])`, 'i');
+    const mD = work.match(reDia);
+    if (mD) {
+      let diff = (diaMap[norm(mD[1])] - baseHoy.getDay() + 7) % 7;
+      if (diff === 0) diff = 7;
+      fecha = formatLocalDate(addDaysLocal(baseHoy, diff));
+      work = work.slice(0, mD.index) + ' ' + work.slice(mD.index + mD[0].length);
+    }
+  }
+
+  let hora = null;
+  const reHora = new RegExp(`(?<![${L}0-9#])(?:(a\\s+las?\\s+)(\\d{1,2})(?:[:h](\\d{2})|h)?|(\\d{1,2})(?:[:h](\\d{2})|h))(?![${L}0-9])`, 'i');
+  const mH = work.match(reHora);
+  if (mH) {
+    const hh = +(mH[1] ? mH[2] : mH[4]);
+    const mm = +(mH[1] ? mH[3] || 0 : mH[5] || 0);
+    if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) {
+      hora = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+      work = work.slice(0, mH.index) + ' ' + work.slice(mH.index + mH[0].length);
+    }
+  }
+  return { titulo: work.replace(/\s+/g, ' ').trim(), fecha, hora, cursoId, cursoNombre, tipo };
+}
+// </quickadd>
+
+// Vista previa «Entendí: …» del campo de tarea rápida (p = 'qa' en Inicio, 'qat' en Tareas)
+function quickAddPreview(p){
+  const inp = document.getElementById(p + '-input'), pv = document.getElementById(p + '-preview');
+  if(!inp || !pv) return;
+  const texto = (inp.value || '').trim();
+  if(!texto){ pv.style.display = 'none'; pv.textContent = ''; return; }
+  const r = parseQuickAdd(texto, new Date(), COURSES.map(c => ({ id:c.id, nombre:c.name })));
+  const dias = ['dom','lun','mar','mié','jue','vie','sáb'], meses = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  let fecha = 'sin fecha (+7 días)';
+  if(r.fecha){ const d = parseLocalDate(r.fecha); fecha = dias[d.getDay()] + ' ' + d.getDate() + ' ' + meses[d.getMonth()]; }
+  pv.textContent = 'Entendí: ' + (r.tipo === 'examen' ? 'examen' : 'tarea') + ' «' + (r.titulo || '…') + '» · ' +
+    (r.cursoNombre || (COURSES[0] ? COURSES[0].name + ' (por defecto)' : 'General')) + ' · ' + fecha + (r.hora ? ' · ' + r.hora : '');
+  pv.style.display = 'block';
+}
+
+function quickAddTask(p){
+  p = typeof p === 'string' ? p : 'qa';
+  const inp = document.getElementById(p + '-input'); if(!inp) return;
   const val = (inp.value || '').trim(); if(!val) return;
-  const today = new Date(); today.setDate(today.getDate() + 7);
-  TASKS.push({
-    id: Date.now(), name: val,
-    course: COURSES[0] ? COURSES[0].name : 'General',
-    type: 'Tarea',
-    due: localDateKey(today),
-    prio: 'med', done: false
-  });
+  const r = parseQuickAdd(val, new Date(), COURSES.map(c => ({ id:c.id, nombre:c.name })));
+  const titulo = r.titulo || val;
+  const def = new Date(); def.setDate(def.getDate() + 7);
+  const due = r.fecha || localDateKey(def);
+  const course = r.cursoNombre || (COURSES[0] ? COURSES[0].name : 'General');
+  let destino = p === 'qat' ? 'tareas' : 'dashboard';
+  if(r.tipo === 'examen'){
+    const tipo = /\bfinal\b/i.test(val) ? 'Final' : 'Parcial';
+    const ex = { id: Date.now(), name: 'Examen ' + tipo, course, tipo, date: due, room: '' };
+    if(r.hora) ex.time = r.hora;
+    EXAMS.push(ex);
+    destino = 'examenes';
+  } else {
+    const t = { id: Date.now(), name: titulo, course, type: 'Tarea', due, prio: 'med', done: false };
+    if(r.hora) t.time = r.hora;
+    TASKS.push(t);
+  }
   inp.value = '';
+  quickAddPreview(p);
   saveAll();
   refreshBadges();
-  renderPage('dashboard');
+  renderPage(destino);
+  showToast((r.tipo === 'examen' ? 'Examen añadido: ' : 'Tarea añadida: ') + titulo, 'ok');
+}
+
+// ══════════════════════════════════════════════
+// EXPORTAR A CALENDARIO (.ics)
+// ══════════════════════════════════════════════
+// <ics>
+function buildICS(eventos, opciones) {
+  const pad2 = n => String(n).padStart(2, '0');
+  const escapeText = s => String(s == null ? '' : s).replace(/\\/g, '\\\\')
+    .replace(/\r\n|\r|\n/g, '\\n').replace(/;/g, '\\;').replace(/,/g, '\\,');
+  const u8 = cp => cp <= 0x7f ? 1 : cp <= 0x7ff ? 2 : cp <= 0xffff ? 3 : 4;
+  function foldLine(line) {
+    const out = []; let cur = '', bytes = 0;
+    for (const ch of line) {
+      const b = u8(ch.codePointAt(0));
+      if (bytes + b > 75) { out.push(cur); cur = ' ' + ch; bytes = 1 + b; } else { cur += ch; bytes += b; }
+    }
+    if (cur.length || !out.length) out.push(cur);
+    return out.join('\r\n');
+  }
+  const fUTC = d => `${d.getUTCFullYear()}${pad2(d.getUTCMonth() + 1)}${pad2(d.getUTCDate())}T${pad2(d.getUTCHours())}${pad2(d.getUTCMinutes())}${pad2(d.getUTCSeconds())}Z`;
+  const parts = iso => { const [y, m, d] = iso.slice(0, 10).split('-').map(Number); return { y, m, d }; };
+  const fDate = iso => { const { y, m, d } = parts(iso); return `${y}${pad2(m)}${pad2(d)}`; };
+  const nextDay = iso => { const { y, m, d } = parts(iso); const t = new Date(Date.UTC(y, m - 1, d + 1)); return `${t.getUTCFullYear()}${pad2(t.getUTCMonth() + 1)}${pad2(t.getUTCDate())}`; };
+  const fLocal = isoDt => { const [dp, tp = '00:00'] = String(isoDt).split('T'); const [hh = 0, mm = 0, ss = 0] = tp.split(':').map(Number); return `${fDate(dp)}T${pad2(hh)}${pad2(mm)}${pad2(ss)}`; };
+  const plusHour = isoDt => { const [dp, tp = '00:00'] = String(isoDt).split('T'); const { y, m, d } = parts(dp); const [hh = 0, mm = 0, ss = 0] = tp.split(':').map(Number); const t = new Date(Date.UTC(y, m - 1, d, hh + 1, mm, ss)); return `${t.getUTCFullYear()}${pad2(t.getUTCMonth() + 1)}${pad2(t.getUTCDate())}T${pad2(t.getUTCHours())}${pad2(t.getUTCMinutes())}${pad2(t.getUTCSeconds())}`; };
+
+  const o = opciones || {};
+  const ahora = o.ahora instanceof Date && !Number.isNaN(o.ahora.getTime()) ? o.ahora : new Date();
+  const stamp = fUTC(ahora);
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Uni UCSM//Calendario//ES', 'CALSCALE:GREGORIAN',
+    `X-WR-CALNAME:${escapeText(o.nombre || 'Uni')}`, 'X-WR-TIMEZONE:America/Lima',
+    'BEGIN:VTIMEZONE', 'TZID:America/Lima', 'BEGIN:STANDARD', 'TZOFFSETFROM:-0500', 'TZOFFSETTO:-0500',
+    'TZNAME:PET', 'DTSTART:19700101T000000', 'END:STANDARD', 'END:VTIMEZONE'];
+  for (const ev of eventos || []) {
+    lines.push('BEGIN:VEVENT', `UID:${escapeText(ev.uid)}`, `DTSTAMP:${stamp}`);
+    const allDay = Boolean(ev.todoElDia) || !String(ev.inicio || '').includes('T');
+    if (allDay) {
+      const end = ev.fin && ev.fin.slice(0, 10) > ev.inicio.slice(0, 10) ? fDate(ev.fin) : nextDay(ev.inicio);
+      lines.push(`DTSTART;VALUE=DATE:${fDate(ev.inicio)}`, `DTEND;VALUE=DATE:${end}`);
+    } else {
+      lines.push(`DTSTART;TZID=America/Lima:${fLocal(ev.inicio)}`, `DTEND;TZID=America/Lima:${ev.fin ? fLocal(ev.fin) : plusHour(ev.inicio)}`);
+    }
+    lines.push(`SUMMARY:${escapeText(ev.titulo || '')}`);
+    if (ev.descripcion) lines.push(`DESCRIPTION:${escapeText(ev.descripcion)}`);
+    if (ev.rrule) lines.push(`RRULE:${ev.rrule}`);
+    if (typeof ev.alarmaDiasAntes === 'number' && Number.isFinite(ev.alarmaDiasAntes) && ev.alarmaDiasAntes >= 0) {
+      lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escapeText(ev.titulo || 'Recordatorio')}`,
+        `TRIGGER:-P${Math.trunc(ev.alarmaDiasAntes)}D`, 'END:VALARM');
+    }
+    lines.push('END:VEVENT');
+  }
+  lines.push('END:VCALENDAR');
+  return lines.map(foldLine).join('\r\n') + '\r\n';
+}
+// </ics>
+
+function _p2(n){ return String(n).padStart(2,'0'); }
+function _icsUTC(d){ return d.getUTCFullYear() + _p2(d.getUTCMonth()+1) + _p2(d.getUTCDate()) + 'T235959Z'; }
+function _hashStr(s){ let h = 5381; for(const ch of String(s)) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0; return h.toString(36); }
+function _normHM(t){ const m = /^(\d{1,2}):(\d{2})/.exec(String(t||'')); return m ? _p2(+m[1]) + ':' + m[2] : null; }
+
+// Arma los eventos: clases semanales (16 semanas o hasta STUDENT.cycleEnd), exámenes y tareas pendientes
+function calendarioEventos(hoy){
+  hoy = hoy instanceof Date ? hoy : new Date();
+  const base = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+  const ev = [];
+  const dias = { 'LUN':1, 'MAR':2, 'MIÉ':3, 'JUE':4, 'VIE':5, 'SÁB':6 };
+  const finCiclo = STUDENT && STUDENT.cycleEnd && /^\d{4}-\d{2}-\d{2}$/.test(STUDENT.cycleEnd) ? parseLocalDate(STUDENT.cycleEnd) : null;
+  Object.keys(SCHEDULE).forEach(dia => {
+    const dn = dias[dia]; if(!dn) return;
+    (SCHEDULE[dia] || []).forEach(b => {
+      const pr = String(b.t || '').split('–'); const h1 = _normHM(pr[0]), h2 = _normHM(pr[1]);
+      if(!h1) return;
+      const f0 = new Date(base); f0.setDate(f0.getDate() + ((dn - f0.getDay() + 7) % 7));
+      let hasta = new Date(f0); hasta.setDate(hasta.getDate() + 16 * 7 - 1);
+      if(finCiclo && finCiclo >= f0) hasta = finCiclo;
+      const k = localDateKey(f0);
+      ev.push({ uid: 'clase-' + dia + '-' + h1.replace(':','') + '-' + _hashStr(b.name) + '@uni-ucsm',
+        titulo: b.name, descripcion: 'Aula ' + (b.aula || '—') + ' · ' + (b.tipo === 'T' ? 'Teoría' : b.tipo === 'P' ? 'Práctica' : (b.tipo || '')),
+        inicio: k + 'T' + h1 + ':00', fin: h2 ? k + 'T' + h2 + ':00' : undefined, todoElDia: false,
+        rrule: 'FREQ=WEEKLY;UNTIL=' + _icsUTC(hasta) });
+    });
+  });
+  EXAMS.forEach(e => {
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(e.date || '') || daysUntil(e.date) < 0) return;
+    const h = _normHM(e.time);
+    const o = { uid: 'examen-' + e.id + '@uni-ucsm', titulo: 'Examen ' + (e.tipo || '') + ' — ' + (e.course || ''),
+      descripcion: e.room ? 'Aula ' + e.room : '', alarmaDiasAntes: 1 };
+    if(h){ o.inicio = e.date + 'T' + h + ':00'; o.todoElDia = false; } else { o.inicio = e.date; o.todoElDia = true; }
+    ev.push(o);
+  });
+  TASKS.forEach(t => {
+    if(t.done || !/^\d{4}-\d{2}-\d{2}$/.test(t.due || '')) return;
+    const h = _normHM(t.time);
+    const o = { uid: 'tarea-' + t.id + '@uni-ucsm', titulo: 'Entrega: ' + t.name + ' (' + (t.course || '') + ')', descripcion: t.type || '' };
+    if(h){ o.inicio = t.due + 'T' + h + ':00'; o.todoElDia = false; } else { o.inicio = t.due; o.todoElDia = true; }
+    ev.push(o);
+  });
+  return ev;
+}
+
+function descargarICS(contenido, nombre){
+  const blob = new Blob([contenido], { type:'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = nombre || 'uni-ucsm.ics'; a.style.display = 'none';
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1000);
+}
+
+function exportarCalendario(){
+  const ev = calendarioEventos();
+  if(!ev.length){ showToast('No hay nada que exportar', 'warn'); return; }
+  descargarICS(buildICS(ev, { nombre:'Uni UCSM', ahora:new Date() }), 'uni-ucsm.ics');
+  showToast('Calendario exportado: ' + ev.length + ' eventos', 'ok');
 }
 
 // ══════════════════════════════════════════════
@@ -3969,7 +4246,7 @@ function renderDashboard(){
   if(alertBanner){
     if(urgentTasks.length > 0){
       alertBanner.style.display = 'flex';
-      alertBanner.innerHTML = `<div class="alert-banner"><div class="alert-banner-dot"></div><span><strong style="color:var(--t1)">${urgentTasks.length} entrega${urgentTasks.length>1?'s':''} urgente${urgentTasks.length>1?'s':''}</strong> en los próximos 2 días — ${urgentTasks.map(t=>t.name).join(', ')}</span></div>`;
+      alertBanner.innerHTML = `<div class="alert-banner"><div class="alert-banner-dot"></div><span><strong style="color:var(--t1)">${urgentTasks.length} entrega${urgentTasks.length>1?'s':''} urgente${urgentTasks.length>1?'s':''}</strong> en los próximos 2 días — ${esc(urgentTasks.map(t=>t.name).join(', '))}</span></div>`;
     } else {
       alertBanner.style.display = 'none';
     }
@@ -3992,10 +4269,10 @@ function renderSchMini(){
     <div style="display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid var(--b0)">
       <div style="width:8px;height:8px;border-radius:50%;background:${b.c};flex-shrink:0"></div>
       <div style="flex:1;min-width:0">
-        <div style="font-size:12px;color:var(--t1);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${b.name}</div>
-        <div style="font-size:9.5px;color:var(--t3);font-family:var(--mono)">${b.t} · ${b.aula}</div>
+        <div style="font-size:12px;color:var(--t1);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(b.name)}</div>
+        <div style="font-size:9.5px;color:var(--t3);font-family:var(--mono)">${esc(b.t)} · ${esc(b.aula)}</div>
       </div>
-      <span style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:3px;background:${b.c}18;color:${b.c}">${b.tipo}</span>
+      <span style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:3px;background:${b.c}18;color:${b.c}">${esc(b.tipo)}</span>
     </div>`).join('').replace(/border-bottom[^;]+;(?=[^<]*<\/div>\s*$)/,'');
 }
 
@@ -4023,9 +4300,9 @@ function renderSchFull(){
       if(block){
         html += `<div class="sg-cell">
           <div class="sg-blk" style="background:${block.c}18;border-left:2.5px solid ${block.c}">
-            <div class="sg-bname" style="color:${block.c}">${block.name}</div>
-            <div class="sg-baula" style="color:${block.c}">${block.aula}</div>
-            <span class="sg-btipo" style="background:${block.c}22;color:${block.c}">${block.tipo}</span>
+            <div class="sg-bname" style="color:${block.c}">${esc(block.name)}</div>
+            <div class="sg-baula" style="color:${block.c}">${esc(block.aula)}</div>
+            <span class="sg-btipo" style="background:${block.c}22;color:${block.c}">${esc(block.tipo)}</span>
           </div>
         </div>`;
       } else {
@@ -4037,7 +4314,7 @@ function renderSchFull(){
 
   const seen = new Set(); let legend = `<div class="sg-legend">`;
   Object.values(SCHEDULE).flat().forEach(b => {
-    if(!seen.has(b.name)){ seen.add(b.name); legend += `<div class="sg-leg"><div class="sg-leg-dot" style="background:${b.c}"></div>${b.name}</div>`; }
+    if(!seen.has(b.name)){ seen.add(b.name); legend += `<div class="sg-leg"><div class="sg-leg-dot" style="background:${b.c}"></div>${esc(b.name)}</div>`; }
   });
   legend += `</div>`;
   el.innerHTML = html + legend;
@@ -4053,7 +4330,7 @@ function renderDeadlines(){
     const d = daysUntil(t.due);
     const cls = d <= 2 ? 'dl-days dred' : d <= 6 ? 'dl-days damb' : 'dl-days dgn';
     const txt = d < 0 ? 'Vencida' : d === 0 ? 'Hoy' : d + 'd';
-    return `<div class="dl"><span class="${cls}">${txt}</span><div class="dl-body"><div class="dl-name">${t.name}</div><div class="dl-crs">${t.course}</div></div></div>`;
+    return `<div class="dl"><span class="${cls}">${txt}</span><div class="dl-body"><div class="dl-name">${esc(t.name)}</div><div class="dl-crs">${esc(t.course)}</div></div></div>`;
   }).join('');
 }
 
@@ -4068,7 +4345,7 @@ function renderCrsMini(){
     return `<div class="crs" onclick="showPage('cursos')">
       <div class="crs-dot" style="background:${c.color}"></div>
       <div class="crs-info">
-        <div class="crs-name">${c.name}</div>
+        <div class="crs-name">${esc(c.name)}</div>
         <div class="crs-code">${c.code||'—'} · ${c.crt} cr</div>
       </div>
       <div class="gbar"><div class="gbar-fill" style="width:${pct}%;background:${c.color}"></div></div>
@@ -4117,8 +4394,8 @@ function renderExams(){
         </span>
       </div>
       <div class="exam-info">
-        <div class="exam-name">${e.course} — ${e.name}</div>
-        <div class="exam-det">${e.date} · ${e.room||'—'} · <span class="tag" style="background:${co}18;color:${co};font-size:9px;padding:1px 5px">${e.tipo}</span></div>
+        <div class="exam-name">${esc(e.course)} — ${esc(e.name)}</div>
+        <div class="exam-det">${esc(e.date)} · ${esc(e.room||'—')} · <span class="tag" style="background:${co}18;color:${co};font-size:9px;padding:1px 5px">${esc(e.tipo)}</span></div>
       </div>
       <button class="exam-del" onclick="openExamModal(${e.id})" title="Editar">✏</button>
       <button class="exam-del" onclick="deleteExam(${e.id})" title="Eliminar">✕</button>
@@ -4146,12 +4423,12 @@ function renderGCalc(){
           oninput="recalc(${ci})" data-ci="${ci}" data-t="practica" data-i="${i}">
       </div>`).join('') : '<div style="font-size:11px;color:var(--t3);padding:5px 0">Sin práctica</div>';
     const f = calcFinal(c); const fStr = f !== null ? f.toFixed(2) : '—';
-    const apro = f !== null && f >= 11;
+    const apro = f !== null && f >= NOTA_MIN;
     const stCls = f === null ? 'res-status rs-nd' : apro ? 'res-status rs-ok' : 'res-status rs-no';
     return `<div class="gcourse" id="gc-${ci}">
       <div class="gcourse-hdr" onclick="toggleCalc(${ci})">
         <div class="crs-dot" style="background:${c.color}"></div>
-        <div class="crs-info"><div class="crs-name">${c.name}</div><div class="crs-code">${c.code||'—'} · ${c.crt}cr · T:${c.crt_t||0}${hasP?' P:'+c.crt_p:''}cr</div></div>
+        <div class="crs-info"><div class="crs-name">${esc(c.name)}</div><div class="crs-code">${esc(c.code||'—')} · ${c.crt}cr · T:${c.crt_t||0}${hasP?' P:'+c.crt_p:''}cr</div></div>
         <span class="crs-grade" style="color:${c.color}" id="gc-final-${ci}">${fStr}</span>
         <span class="garrow" id="gc-arr-${ci}">▼</span>
       </div>
@@ -4242,20 +4519,20 @@ function recalc(ci){
     const fv = Math.min(Math.max(final,0),20); const fStr = fv.toFixed(2);
     if(fEl) fEl.textContent = fStr;
     if(fHdr) fHdr.textContent = fStr;
-    const apro = fv >= 11;
+    const apro = fv >= NOTA_MIN;
     if(sEl){ sEl.textContent = apro ? 'Aprobado' : 'Desaprobado'; sEl.className = 'res-status ' + (apro ? 'rs-ok' : 'rs-no'); }
     if(fEl) fEl.style.color = apro ? 'var(--gold)' : 'var(--danger)';
     if(fHdr) fHdr.style.color = c.color;
     // Minimum grade needed
     if(hasP && avgP !== null && tsF.length < 3 && (c.crt_t||0) > 0){
-      const needed = (11*((c.crt_t||0)+(c.crt_p||0)) - avgP*(c.crt_p||0)) / (c.crt_t||0);
+      const needed = (NOTA_MIN*((c.crt_t||0)+(c.crt_p||0)) - avgP*(c.crt_p||0)) / (c.crt_t||0);
       if(minLbl) minLbl.textContent = 'Necesitas en teoría para aprobar:';
       if(minV) minV.textContent = needed <= 20 ? (Math.max(needed,0).toFixed(2)) : 'Imposible';
     } else if(!hasP && tsF.length < 3){
       const remaining = 3 - tsF.length;
       if(remaining > 0){
         const sumSoFar = tsF.reduce((a,b)=>a+b,0);
-        const needed = (11*3 - sumSoFar) / remaining;
+        const needed = (NOTA_MIN*3 - sumSoFar) / remaining;
         if(minLbl) minLbl.textContent = 'Mínimo en notas restantes:';
         if(minV) minV.textContent = needed <= 20 ? (Math.max(needed,0).toFixed(2)) : 'Imposible';
       }
@@ -4348,7 +4625,7 @@ function renderRendimiento(){
     const gc = gradeColor(f);
     return `<div class="crs">
       <div class="crs-dot" style="background:${c.color}"></div>
-      <div class="crs-info"><div class="crs-name">${c.name}</div></div>
+      <div class="crs-info"><div class="crs-name">${esc(c.name)}</div></div>
       <div class="gbar"><div class="gbar-fill" style="width:${pct}%;background:${c.color}"></div></div>
       <span class="crs-grade" style="color:${gc}">${f !== null ? f.toFixed(1) : '—'}</span>
     </div>`;
@@ -4383,8 +4660,8 @@ function openExamMode(){
             <div class="em-exam-dtxt">días</div>
           </div>
           <div class="em-exam-info">
-            <div class="em-exam-name">${e.course} — ${e.name}</div>
-            <div class="em-exam-det">${e.tipo}${e.room ? ' · ' + e.room : ''} · ${e.date}</div>
+            <div class="em-exam-name">${esc(e.course)} — ${esc(e.name)}</div>
+            <div class="em-exam-det">${esc(e.tipo)}${e.room ? ' · ' + esc(e.room) : ''} · ${esc(e.date)}</div>
           </div>
         </div>`;
       }).join('');
@@ -4408,8 +4685,8 @@ function openExamMode(){
         return `<div class="em-task-row">
           <div class="em-task-chk ${t.done?'done':''}" onclick="toggleTask(${t.id});refreshExamMode()"></div>
           <div style="flex:1;min-width:0">
-            <div class="em-task-name ${t.done?'done':''}">${t.name}</div>
-            <div class="em-task-meta"><span style="color:${c}">${t.course}</span> · ${t.type}</div>
+            <div class="em-task-name ${t.done?'done':''}">${esc(t.name)}</div>
+            <div class="em-task-meta"><span style="color:${c}">${esc(t.course)}</span> · ${esc(t.type)}</div>
           </div>
           <span class="em-due-chip ${chipCls}">${chipTxt}</span>
         </div>`;
@@ -4442,8 +4719,8 @@ function refreshExamMode(){
     return `<div class="em-task-row">
       <div class="em-task-chk ${t.done?'done':''}" onclick="toggleTask(${t.id});refreshExamMode()"></div>
       <div style="flex:1;min-width:0">
-        <div class="em-task-name ${t.done?'done':''}">${t.name}</div>
-        <div class="em-task-meta"><span style="color:${c}">${t.course}</span> · ${t.type}</div>
+        <div class="em-task-name ${t.done?'done':''}">${esc(t.name)}</div>
+        <div class="em-task-meta"><span style="color:${c}">${esc(t.course)}</span> · ${esc(t.type)}</div>
       </div>
       <span class="em-due-chip ${chipCls}">${chipTxt}</span>
     </div>`;
@@ -4643,7 +4920,7 @@ function renderAdvSummary(){
   const totalCr = COURSES.reduce((a,c)=>a+c.crt,0);
   const pendingTasks = TASKS.filter(t=>!t.done).length;
   const weekStudy = STUDY_H.reduce((a,b)=>a+b.h,0).toFixed(1);
-  const passing = COURSES.filter(c=>{ const f=calcFinal(c); return f!==null && f>=11; }).length;
+  const passing = COURSES.filter(c=>{ const f=calcFinal(c); return f!==null && f>=NOTA_MIN; }).length;
   const items = [
     { lbl:'Promedio actual', val: pp !== null ? pp.toFixed(2) : '—', unit:'/20', color:'var(--gold)' },
     { lbl:'Cursos aprobados', val: `${passing}/${COURSES.length}`, unit:'', color:'var(--green)' },
@@ -4664,7 +4941,7 @@ function renderHabits(){
   const el = document.getElementById('habits-list'); if(!el) return;
   el.innerHTML = HABITS.map((h,hi) => `
     <div class="hrow">
-      <span class="hname">${h.name}</span>
+      <span class="hname">${esc(h.name)}</span>
       <span class="hstreak">🔥${h.streak}</span>
       <div class="hcells">
         ${h.days.map((d,di) => `<div class="hcell${d?' done':''}${di===h.days.length-1?' today':''}" onclick="toggleHabit(${hi},${di})" title="${di===h.days.length-1?'Hoy':'Día '+(di+1)}"></div>`).join('')}
@@ -4723,7 +5000,7 @@ function attRenderStats(){
   if(banner){
     if(atRisk.length){
       banner.classList.add('show');
-      banner.innerHTML = `⚠️ <strong>Riesgo de inhabilitación:</strong> ${atRisk.map(c=>c.name).join(', ')} — asistencia por debajo del 75%`;
+      banner.innerHTML = `⚠️ <strong>Riesgo de inhabilitación:</strong> ${esc(atRisk.map(c=>c.name).join(', '))} — asistencia por debajo del 75%`;
     } else { banner.classList.remove('show'); }
   }
 }
@@ -4740,7 +5017,7 @@ function attRenderCards(){
     <div class="att-course-card" style="--att-color:${c.color}">
       <div class="att-course-hdr">
         <div class="att-course-dot" style="background:${c.color}"></div>
-        <div class="att-course-name">${c.name}</div>
+        <div class="att-course-name">${esc(c.name)}</div>
         <div class="att-course-pct" style="color:${color}">${s.pct}%</div>
         <span class="att-status-chip" style="background:${statusBg};color:${color}">${statusTxt}</span>
       </div>
@@ -4779,7 +5056,7 @@ function attRenderLog(){
     return `<div class="att-log-item">
       <span class="att-log-date">${dateStr}</span>
       <div class="att-log-dot" style="background:${l.courseColor||'var(--t3)'}"></div>
-      <span class="att-log-course">${l.courseName}</span>
+      <span class="att-log-course">${esc(l.courseName)}</span>
       <span class="att-log-time">${l.time||''}</span>
       <span class="att-log-status ${l.attended?'ok':'miss'}">${l.attended?'Asistí':'Falté'}</span>
       <button class="att-log-del" onclick="attDeleteLog('${l.id}')" title="Eliminar">✕</button>
@@ -4832,8 +5109,8 @@ function attLoadDayClasses(dateStr){
     return `<div class="att-day-class-row">
       <div class="att-day-class-dot" style="background:${b.c}"></div>
       <div>
-        <div class="att-day-class-name">${b.name}</div>
-        <div class="att-day-class-time">${b.t} · ${b.aula} · ${b.tipo}</div>
+        <div class="att-day-class-name">${esc(b.name)}</div>
+        <div class="att-day-class-time">${esc(b.t)} · ${esc(b.aula)} · ${esc(b.tipo)}</div>
       </div>
       <div class="att-toggle-group">
         <button class="att-toggle" id="atog-ok-${i}" onclick="attToggleSel('${key}','ok',${i})">✓ Asistí</button>
@@ -4888,10 +5165,10 @@ function attOpenConfigModal(){
   list.innerHTML = COURSES.map(c => `
     <div class="att-config-row">
       <div class="att-config-dot" style="background:${c.color}"></div>
-      <div class="att-config-name">${c.name}</div>
+      <div class="att-config-name">${esc(c.name)}</div>
       <div style="display:flex;align-items:center;gap:6px">
         <span style="font-size:10px;color:var(--t3)">sesiones</span>
-        <input class="att-config-input" type="number" min="1" max="100" value="${ATT_CONFIG[c.name]||18}" id="attcfg-${c.name.replace(/\s/g,'_')}">
+        <input class="att-config-input" type="number" min="1" max="100" value="${ATT_CONFIG[c.name]||18}" id="attcfg-${esc(c.name.replace(/\s/g,'_'))}">
       </div>
     </div>`).join('');
   document.getElementById('att-config-modal').classList.remove('hidden');
@@ -4920,7 +5197,7 @@ function renderCourseEditor(){
     <div class="ceditor">
       <div class="ce-hdr">
         <div class="ce-color" style="background:${c.color}" onclick="cycleCourseColor(${ci})"></div>
-        <input type="text" class="ce-name-in" value="${c.name}" oninput="COURSES[${ci}].name=this.value;saveAll()" placeholder="Nombre del curso">
+        <input type="text" class="ce-name-in" value="${esc(c.name)}" oninput="COURSES[${ci}].name=this.value;saveAll()" placeholder="Nombre del curso">
         <button class="ce-del" onclick="deleteCourse(${ci})">Eliminar</button>
       </div>
       <div class="ce-row">
@@ -4969,7 +5246,7 @@ function renderSemEditor(){
   const el = document.getElementById('sem-editor'); if(!el) return;
   el.innerHTML = SEMESTERS.map((s,i) => `
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
-      <input type="text" class="ce-in" style="width:80px" value="${s.label}" oninput="SEMESTERS[${i}].label=this.value;saveAll()">
+      <input type="text" class="ce-in" style="width:80px" value="${esc(s.label)}" oninput="SEMESTERS[${i}].label=this.value;saveAll()">
       <span style="font-size:10.5px;color:var(--t3)">PP:</span>
       <input type="number" class="ce-in" value="${s.gpa}" min="0" max="20" step="0.01" oninput="SEMESTERS[${i}].gpa=+this.value;saveAll()">
       <button class="ce-del" onclick="SEMESTERS.splice(${i},1);saveAll();renderSemEditor()">×</button>
@@ -4987,7 +5264,7 @@ function addSemester(){
 // ══════════════════════════════════════════════
 function openAddModal(){
   const ms = document.getElementById('m-course');
-  if(ms) ms.innerHTML = COURSES.map(c => `<option>${c.name}</option>`).join('');
+  if(ms) ms.innerHTML = COURSES.map(c => `<option>${esc(c.name)}</option>`).join('');
   document.getElementById('amod').classList.add('show');
 }
 function closeAddModal(){ document.getElementById('amod').classList.remove('show'); }
@@ -5055,7 +5332,7 @@ async function handlePDF(file){
     status.textContent = 'Cargando lector de PDF...';
     await cargarPdfJs(); // pdf.js se descarga solo la primera vez
     bar.style.width = '40%'; status.textContent = 'Procesando páginas...';
-    const pdf = await pdfjsLib.getDocument({data: ab}).promise;
+    const pdf = await pdfjsLib.getDocument({data: ab, isEvalSupported:false}).promise;
     let text = '';
     for(let i = 1; i <= pdf.numPages; i++){
       const page = await pdf.getPage(i);
@@ -5164,13 +5441,13 @@ function showPDFResult(r){
   document.getElementById('pdf-progress').style.display = 'none';
   const el = document.getElementById('pdf-result'); el.style.display = 'block';
   const items = [];
-  if(r.student.name) items.push(`Estudiante: <strong>${r.student.name}</strong>`);
-  if(r.student.code) items.push(`Código: <strong>${r.student.code}</strong>`);
-  if(r.student.semester) items.push(`Semestre: <strong>${r.student.semester}</strong>`);
+  if(r.student.name) items.push(`Estudiante: <strong>${esc(r.student.name)}</strong>`);
+  if(r.student.code) items.push(`Código: <strong>${esc(r.student.code)}</strong>`);
+  if(r.student.semester) items.push(`Semestre: <strong>${esc(r.student.semester)}</strong>`);
   if(r.ppSemestre) items.push(`PP del semestre: <strong>${r.ppSemestre}</strong>`);
   if(r.sinNotas) items.push(`<span style="color:var(--gold)">⚠ Sin notas aún (NE) — inicio de semestre</span>`);
   items.push(`Cursos detectados: <strong>${r.courses.length}</strong>`);
-  r.courses.forEach(c => items.push(`· ${c.name} — ${c.crt} cr (T:${c.crt_t} P:${c.crt_p})${c.pfinal ? ' — Final: '+c.pfinal : ' — Sin notas'}`));
+  r.courses.forEach(c => items.push(`· ${esc(c.name)} — ${c.crt} cr (T:${c.crt_t} P:${c.crt_p})${c.pfinal ? ' — Final: '+c.pfinal : ' — Sin notas'}`));
   document.getElementById('pdf-result-items').innerHTML = items.map(i => `<div class="pdf-result-item">${i}</div>`).join('');
 }
 
@@ -5299,7 +5576,7 @@ function renderCalendar(){
     const ds = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
     const items = byDate[ds] || [];
     const dots = items.slice(0,4).map(it =>
-      `<div class="cal-dot${it.type==='exam'?' exam':''}" style="background:${it.color}" title="${it.name}"></div>`
+      `<div class="cal-dot${it.type==='exam'?' exam':''}" style="background:${it.color}" title="${esc(it.name)}"></div>`
     ).join('');
     html += `<div class="cal-day${isToday?' today':''}" onclick="showCalDay('${ds}')">
       <span class="cal-dn">${d}</span>
@@ -5328,13 +5605,13 @@ function showCalDay(ds){
     body.innerHTML = [
       ...exams.map(e => `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--b0)">
         <div style="width:8px;height:8px;border-radius:2px;background:var(--amber);flex-shrink:0"></div>
-        <div><div style="font-size:12px;color:var(--t1);font-weight:500">${e.course} — ${e.name}</div>
-        <div style="font-size:10px;color:var(--t3)">${e.room||'—'}</div></div></div>`),
+        <div><div style="font-size:12px;color:var(--t1);font-weight:500">${esc(e.course)} — ${esc(e.name)}</div>
+        <div style="font-size:10px;color:var(--t3)">${esc(e.room||'—')}</div></div></div>`),
       ...tasks.map(t => { const co=(COURSES.find(x=>x.name===t.course)||{}).color||'#888';
         return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--b0)">
           <div style="width:8px;height:8px;border-radius:50%;background:${co};flex-shrink:0"></div>
-          <div><div style="font-size:12px;color:var(--t1)">${t.name}</div>
-          <div style="font-size:10px;color:var(--t3)">${t.course}</div></div></div>`; })
+          <div><div style="font-size:12px;color:var(--t1)">${esc(t.name)}</div>
+          <div style="font-size:10px;color:var(--t3)">${esc(t.course)}</div></div></div>`; })
     ].join('');
   }
   detail.style.display = 'block';
@@ -5346,7 +5623,7 @@ function showCalDay(ds){
 function initSim(){
   const sel = document.getElementById('sim-course');
   if(!sel) return;
-  sel.innerHTML = COURSES.map((c,i) => `<option value="${i}">${c.name}</option>`).join('');
+  sel.innerHTML = COURSES.map((c,i) => `<option value="${i}">${esc(c.name)}</option>`).join('');
   runSim();
 }
 
@@ -5357,7 +5634,7 @@ function runSim(){
   const msg = document.getElementById('sim-msg');
   if(!sel||!tgt||!res||!msg) return;
   const ci = parseInt(sel.value);
-  const target = parseFloat(tgt.value) || 11;
+  const target = parseFloat(tgt.value) || NOTA_MIN;
   const c = COURSES[ci];
   if(!c){ res.textContent = '—'; return; }
   const ts = c.teoria.filter(x => x !== null && x !== undefined && x !== '');
@@ -5536,10 +5813,10 @@ function exportReportePDF(){
     const f = calcFinal(c);
     const ts = c.teoria.map((n,i) => `N${i+1}:${n ?? '—'}`).join(' ');
     const ps = c.practica.length ? c.practica.map((n,i) => `N${i+1}:${n ?? '—'}`).join(' ') : 'Sin práctica';
-    const estado = f === null ? 'Pendiente' : f >= 11 ? 'Aprobado' : 'Desaprobado';
-    const color  = f === null ? '#888' : f >= 11 ? '#1a9655' : '#d93030';
+    const estado = f === null ? 'Pendiente' : f >= NOTA_MIN ? 'Aprobado' : 'Desaprobado';
+    const color  = f === null ? '#888' : f >= NOTA_MIN ? '#1a9655' : '#d93030';
     return `<tr>
-      <td style="padding:7px 10px;border-bottom:1px solid #e8e8e8;font-size:12px">${c.name}</td>
+      <td style="padding:7px 10px;border-bottom:1px solid #e8e8e8;font-size:12px">${esc(c.name)}</td>
       <td style="padding:7px 10px;border-bottom:1px solid #e8e8e8;font-size:11px;color:#555">${ts}</td>
       <td style="padding:7px 10px;border-bottom:1px solid #e8e8e8;font-size:11px;color:#555">${ps}</td>
       <td style="padding:7px 10px;border-bottom:1px solid #e8e8e8;text-align:center;font-size:13px;font-weight:700;color:${color}">${f !== null ? f.toFixed(2) : '—'}</td>
@@ -5548,7 +5825,7 @@ function exportReportePDF(){
   }).join('');
 
   const html = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
-  <title>Reporte de Notas — ${STUDENT.name}</title>
+  <title>Reporte de Notas — ${esc(STUDENT.name)}</title>
   <style>
     body { font-family: 'IBM Plex Sans', system-ui, sans-serif; padding: 32px; color: #1a2233; }
     h1 { font-size: 20px; margin-bottom: 4px }
@@ -5560,7 +5837,7 @@ function exportReportePDF(){
     .footer { margin-top:32px; font-size:10px; color:#aaa; border-top:1px solid #eee; padding-top:12px }
   </style></head><body>
   <h1>Reporte de Notas Académicas</h1>
-  <div class="sub">${STUDENT.name} · COD ${STUDENT.code} · ${STUDENT.semester}</div>
+  <div class="sub">${esc(STUDENT.name)} · COD ${esc(STUDENT.code)} · ${esc(STUDENT.semester)}</div>
   <div class="pp">${pp !== null ? pp.toFixed(2) : '—'}<span style="font-size:16px;color:#888">/20</span></div>
   <div class="pp-lbl">Promedio ponderado semestral</div>
   <br>
@@ -5601,7 +5878,7 @@ async function askIA(tipo){
   const horas = STUDY_H.reduce((a,b)=>a+b.h,0).toFixed(1);
 
   const prompts = {
-    rendimiento: `Eres un consejero académico universitario. El estudiante ${STUDENT.name} estudia Ingeniería Civil en la UCSM (escala 0-20, aprobación ≥11). Sus notas actuales: ${cursos}. PP actual: ${pp?.toFixed(2) ?? 'no calculado'}. Da un análisis breve (3-4 oraciones) de su situación académica, resaltando fortalezas y cursos a mejorar. Sé directo y motivador.`,
+    rendimiento: `Eres un consejero académico universitario. El estudiante ${STUDENT.name} estudia Ingeniería Civil en la UCSM (escala 0-20, aprobación ≥12). Sus notas actuales: ${cursos}. PP actual: ${pp?.toFixed(2) ?? 'no calculado'}. Da un análisis breve (3-4 oraciones) de su situación académica, resaltando fortalezas y cursos a mejorar. Sé directo y motivador.`,
     riesgo: `Eres un consejero académico universitario. El estudiante tiene estas notas: ${cursos}. Tiene ${pendientes} tareas pendientes, ${urgentes} urgentes. ${proxExamen ? `Próximo examen: ${proxExamen.course} en ${daysUntil(proxExamen.date)} días.` : ''} Identifica los principales riesgos académicos y da 2-3 recomendaciones concretas para evitarlos. Sé específico con los cursos.`,
     semana: `Eres un consejero académico universitario. El estudiante estudia Ingeniería Civil. Tiene ${pendientes} tareas pendientes (${urgentes} urgentes), estudió ${horas}h esta semana. ${proxExamen ? `Tiene examen de ${proxExamen.course} en ${daysUntil(proxExamen.date)} días.` : ''} Propón un plan de estudio concreto para esta semana en 3-4 puntos. Sé práctico.`,
     meta: `Eres un consejero académico universitario. El estudiante tiene PP actual de ${pp?.toFixed(2) ?? 'no calculado'}/20 y meta de 17.0. Sus notas: ${cursos}. Explica qué necesita hacer específicamente para alcanzar 17.0, mencionando en qué cursos debe enfocarse. Sé directo y realista en 3-4 oraciones.`
@@ -5626,7 +5903,7 @@ function _iaOffline(tipo, pp, cursos, urgentes, proxExamen){
   if(tipo === 'rendimiento'){
     if(ppN >= 16)   return `Excelente rendimiento con PP ${ppN.toFixed(2)}. Estás por encima de la media. Mantén el ritmo y apunta a consolidar tus cursos más débiles.`;
     if(ppN >= 13)   return `Rendimiento sólido con PP ${ppN.toFixed(2)}. Estás aprobando, pero hay margen de mejora. Enfócate en los cursos con nota más baja.`;
-    if(ppN >= 11)   return `PP ${ppN.toFixed(2)} — aprobado pero ajustado. Necesitas mejorar en al menos 2 cursos para subir tu promedio significativamente.`;
+    if(ppN >= NOTA_MIN)   return `PP ${ppN.toFixed(2)} — aprobado pero ajustado. Necesitas mejorar en al menos 2 cursos para subir tu promedio significativamente.`;
     return `PP ${ppN.toFixed(2)} — situación de riesgo. Prioriza los cursos con nota más baja y busca apoyo académico cuanto antes.`;
   }
   if(tipo === 'riesgo'){
@@ -5725,7 +6002,7 @@ function obNext(from){
     // Mostrar resumen
     const summary = document.getElementById('ob-summary');
     if(summary){
-      summary.innerHTML = `Bienvenido, <strong>${STUDENT.name.split(' ')[0]}</strong>.<br>
+      summary.innerHTML = `Bienvenido, <strong>${esc(STUDENT.name.split(' ')[0])}</strong>.<br>
         ${COURSES.length} curso${COURSES.length!==1?'s':''} configurado${COURSES.length!==1?'s':''}.<br>
         Puedes ajustar todo desde Ajustes en cualquier momento.`;
     }
@@ -5740,7 +6017,7 @@ function obSkipCourses(){
   COURSES = [];
   const summary = document.getElementById('ob-summary');
   if(summary){
-    summary.innerHTML = `Bienvenido, <strong>${STUDENT.name.split(' ')[0]}</strong>.<br>
+    summary.innerHTML = `Bienvenido, <strong>${esc(STUDENT.name.split(' ')[0])}</strong>.<br>
       Recuerda agregar tus cursos desde la sección <strong>Ajustes</strong>.`;
   }
   obShowStep(4);
@@ -5763,7 +6040,7 @@ function obRenderCourseList(){
   list.innerHTML = _obCourses.map((c,i) =>
     `<div class="ob-course-row">
       <div class="ob-course-dot" style="background:${COURSE_COLORS[i%COURSE_COLORS.length]}"></div>
-      <span class="ob-course-name">${c.name} <span style="color:var(--t3)">(${c.crt} cr.)</span></span>
+      <span class="ob-course-name">${esc(c.name)} <span style="color:var(--t3)">(${c.crt} cr.)</span></span>
       <button class="ob-course-del" onclick="obRemoveCourse(${i})">×</button>
     </div>`
   ).join('') || '<div style="font-size:11.5px;color:var(--t3);padding:6px 0">Aún no agregaste cursos.</div>';
@@ -5825,8 +6102,8 @@ function checkShareParam(){
   try {
     const data = JSON.parse(decodeURIComponent(escape(atob(share))));
     // Mostrar vista pública del horario
-    document.title = `Horario de ${data.name} — Uni`;
-    showToast(`Viendo horario de ${data.name} (${data.semester})`, 'info', 5000);
+    document.title = `Horario de ${String(data.name||'').slice(0,80)} — Uni`;
+    showToast(`Viendo horario de ${String(data.name||'').slice(0,80)} (${String(data.semester||'').slice(0,40)})`, 'info', 5000);
   } catch(e){ console.warn('Share param inválido'); }
 }
 
@@ -6062,12 +6339,12 @@ function renderHistorial(){
       { lbl:'Promedio acumulado', val: avg, unit:'/20', color:'var(--gold)' },
       { lbl:'Mejor semestre', val: best.toFixed(2), unit:'', color:'var(--green)', sub: sems[bestIdx].label },
       { lbl:'Semestres cursados', val: sems.length, unit:'', color:'var(--blue)' },
-      { lbl:'PP semestre actual', val: pp !== null ? pp.toFixed(2) : '—', unit:'/20', color: pp >= 14 ? 'var(--green)' : pp >= 11 ? 'var(--gold)' : 'var(--danger)' },
+      { lbl:'PP semestre actual', val: pp !== null ? pp.toFixed(2) : '—', unit:'/20', color: pp >= 14 ? 'var(--green)' : pp >= NOTA_MIN ? 'var(--gold)' : 'var(--danger)' },
     ];
     sg.innerHTML = items.map(it => `<div class="sc">
       <div class="sc-lbl">${it.lbl}</div>
       <div class="sc-val" style="color:${it.color}">${it.val}<span style="font-size:13px;font-weight:400">${it.unit}</span></div>
-      ${it.sub ? `<div class="sc-sub">${it.sub}</div>` : ''}
+      ${it.sub ? `<div class="sc-sub">${esc(it.sub)}</div>` : ''}
     </div>`).join('');
   }
 
@@ -6139,9 +6416,9 @@ function renderHistorial(){
       const deltaCls = delta === null ? 'eq' : delta > 0 ? 'up' : delta < 0 ? 'dn' : 'eq';
       const deltaTxt = delta === null ? '—' : (delta > 0 ? '+' : '') + delta.toFixed(2);
       const pct = Math.min((s.gpa / 20) * 100, 100);
-      const barColor = s.gpa >= 17 ? 'var(--green)' : s.gpa >= 14 ? 'var(--blue)' : s.gpa >= 11 ? 'var(--gold)' : 'var(--danger)';
+      const barColor = s.gpa >= 17 ? 'var(--green)' : s.gpa >= 14 ? 'var(--blue)' : s.gpa >= NOTA_MIN ? 'var(--gold)' : 'var(--danger)';
       return `<div class="hist-row">
-        <span class="hist-sem-lbl">${s.label}</span>
+        <span class="hist-sem-lbl">${esc(s.label)}</span>
         <div class="hist-bar-wrap">
           <div class="hist-track"><div class="hist-fill" style="width:${pct}%;background:${barColor}"></div></div>
         </div>
@@ -6179,14 +6456,14 @@ const LOGROS_DEF = [
   { id:'first_habit',     ico:'🌱', name:'Primer paso',      desc:'Registra tu primer hábito',         check: () => HABITS.length >= 1 },
   { id:'streak_7',        ico:'🔥', name:'Racha de 7',        desc:'Mantén un hábito 7 días seguidos',  check: () => HABITS.some(h => h.streak >= 7) },
   { id:'streak_14',       ico:'⚡', name:'Racha de 14',       desc:'Hábito activo 14 días seguidos',    check: () => HABITS.some(h => h.streak >= 14) },
-  { id:'pp_11',           ico:'📘', name:'Aprobado',          desc:'Promedio ponderado ≥ 11',            check: () => { const p=calcPP(); return p !== null && p >= 11; } },
+  { id:'pp_11',           ico:'📘', name:'Aprobado',          desc:'Promedio ponderado ≥ 12',            check: () => { const p=calcPP(); return p !== null && p >= NOTA_MIN; } },
   { id:'pp_14',           ico:'📗', name:'Notable',           desc:'Promedio ponderado ≥ 14',            check: () => { const p=calcPP(); return p !== null && p >= 14; } },
   { id:'pp_17',           ico:'🌟', name:'Excelencia',        desc:'Promedio ponderado ≥ 17',            check: () => { const p=calcPP(); return p !== null && p >= 17; } },
   { id:'no_risk',         ico:'🛡️', name:'Asistencia segura',  desc:'Sin cursos en riesgo de asistencia', check: () => ATTENDANCE.length > 0 && ATTENDANCE.every(a => a.total === 0 || (a.attended/a.total) >= 0.75) },
   { id:'tasks_done_5',    ico:'✅', name:'5 tareas listas',   desc:'Completa 5 tareas',                  check: () => TASKS.filter(t=>t.done).length >= 5 },
   { id:'tasks_done_20',   ico:'🏅', name:'20 tareas listas',  desc:'Completa 20 tareas',                 check: () => TASKS.filter(t=>t.done).length >= 20 },
   { id:'pomodoro_10',     ico:'🍅', name:'Pomodorista',       desc:'Completa 10 sesiones Pomodoro',      check: () => pomodoroCount >= 10 },
-  { id:'all_pass',        ico:'🎓', name:'Todos aprobados',   desc:'Aprueba todos tus cursos del semestre', check: () => COURSES.length > 0 && COURSES.every(c=>{ const f=calcFinal(c); return f!==null && f>=11; }) },
+  { id:'all_pass',        ico:'🎓', name:'Todos aprobados',   desc:'Aprueba todos tus cursos del semestre', check: () => COURSES.length > 0 && COURSES.every(c=>{ const f=calcFinal(c); return f!==null && f>=NOTA_MIN; }) },
   { id:'habits_5',        ico:'💪', name:'Multi-hábito',      desc:'Registra 5 hábitos',                 check: () => HABITS.length >= 5 },
 ];
 
@@ -6263,7 +6540,7 @@ function renderGamificacion(){
     html += '<div style="font-size:9px;color:var(--t3);letter-spacing:.1em;text-transform:uppercase;margin-bottom:7px">🔥 Mejores rachas</div>';
     html += top3.map(h=>`<div class="gamif-racha-row">
       <span class="gamif-racha-fire">🔥</span>
-      <div class="gamif-racha-info"><div class="gamif-racha-name">${h.name}</div><div class="gamif-racha-sub">días consecutivos</div></div>
+      <div class="gamif-racha-info"><div class="gamif-racha-name">${esc(h.name)}</div><div class="gamif-racha-sub">días consecutivos</div></div>
       <span class="gamif-racha-count">${h.streak}</span>
     </div>`).join('');
     html += '</div>';
@@ -6279,7 +6556,7 @@ function renderGamificacion(){
     html += `<div style="display:flex;gap:8px;flex-wrap:wrap">`;
     html += recent.map(l=>`<div style="display:flex;align-items:center;gap:6px;background:var(--gold-dim);border:1px solid var(--gold-b);border-radius:var(--rs);padding:5px 10px">
       <span style="font-size:14px">${l.ico}</span>
-      <div><div style="font-size:11px;color:var(--t1);font-weight:600">${l.name}</div><div style="font-size:9.5px;color:var(--t3)">${l.desc}</div></div>
+      <div><div style="font-size:11px;color:var(--t1);font-weight:600">${esc(l.name)}</div><div style="font-size:9.5px;color:var(--t3)">${esc(l.desc)}</div></div>
     </div>`).join('');
     html += '</div>';
   } else {
@@ -6295,8 +6572,8 @@ function renderGamificacionHabitos(){
     const logros = calcLogros();
     grid.innerHTML = logros.map(l => `<div class="logro-card ${l.unlocked?'unlocked':'locked'}">
       <span class="logro-ico">${l.ico}</span>
-      <div class="logro-name">${l.name}</div>
-      <div class="logro-desc">${l.desc}</div>
+      <div class="logro-name">${esc(l.name)}</div>
+      <div class="logro-desc">${esc(l.desc)}</div>
       <span class="logro-badge ${l.unlocked?'gold':'locked'}">${l.unlocked?'✓ Desbloqueado':'Bloqueado'}</span>
     </div>`).join('');
   }
@@ -6315,7 +6592,7 @@ function renderMetasList(){
     <div class="meta-inline-edit" id="meta-edit-${i}">
       <div class="meta-edit-row">
         <span class="meta-edit-lbl">Nombre</span>
-        <input class="meta-edit-in" id="meta-name-in-${i}" value="${m.name}" maxlength="40" placeholder="Nombre de la meta">
+        <input class="meta-edit-in" id="meta-name-in-${i}" value="${esc(m.name)}" maxlength="40" placeholder="Nombre de la meta">
       </div>
       <div class="meta-edit-row">
         <span class="meta-edit-lbl">Objetivo</span>
@@ -6332,7 +6609,7 @@ function renderMetasList(){
       <span class="meta-ico">${m.ico}</span>
       <div class="meta-info">
         <div style="display:flex;align-items:center;gap:6px">
-          <div class="meta-name">${m.name}</div>
+          <div class="meta-name">${esc(m.name)}</div>
           ${done ? '<span class="meta-completed-badge">✓ Lograda</span>' : ''}
         </div>
         <div class="meta-track"><div class="meta-fill" style="width:${m.pct}%;background:${m.color}"></div></div>
@@ -6601,7 +6878,7 @@ function metPopulateCourseSelects(){
   const courses = COURSES.length ? COURSES : [{ name:'Sin cursos', color:'#888' }];
   ['met-b1-course','met-b2-course','met-b3-course','met-modal-course'].forEach(id => {
     const el = document.getElementById(id); if(!el) return;
-    el.innerHTML = courses.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+    el.innerHTML = courses.map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');
   });
 }
 
@@ -6650,7 +6927,7 @@ function metRenderRotacion(){
     const badgeTxt = daysSince >= 99 ? 'Nunca' : daysSince === 0 ? 'Hoy' : `hace ${daysSince}d`;
     return `<div class="met-rot-row">
       <div class="met-rot-dot" style="background:${c.color||courseColors[i%courseColors.length]}"></div>
-      <div class="met-rot-name">${c.name}</div>
+      <div class="met-rot-name">${esc(c.name)}</div>
       <div class="met-rot-days">${badgeTxt}</div>
       <span class="met-rot-badge ${badge}">${badge==='urgent'?'¡Estudiar ya!':badge==='soon'?'Pronto':'Al día'}</span>
     </div>`;
@@ -6668,7 +6945,7 @@ function metRenderReviewQueue(){
     .slice(0,4);
   if(!recentTopics.length){ el.innerHTML = '<div style="font-size:11px;color:var(--t3)">Completa sesiones para ver qué repasar</div>'; return; }
   el.innerHTML = '<div style="font-size:9px;color:var(--t3);letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px">Para repasar hoy</div>'
-    + recentTopics.map(s => `<div class="met-review-chip"><div class="met-review-chip-dot"></div>${s.topic || s.course}</div>`).join('');
+    + recentTopics.map(s => `<div class="met-review-chip"><div class="met-review-chip-dot"></div>${esc(s.topic || s.course)}</div>`).join('');
 }
 
 // ── TIMERS ──────────────────────────────────
@@ -6746,8 +7023,8 @@ function metRenderHistorial(){
       return `<div class="met-hist-item">
         <span class="met-hist-method-badge" style="background:${mc.bg};color:${mc.color}">${mc.label}</span>
         <div class="met-hist-info">
-          <div class="met-hist-topic">${s.topic || '—'}</div>
-          <div class="met-hist-sub">${s.course} · ${dateStr}${s.notes ? ' · ' + s.notes : ''}</div>
+          <div class="met-hist-topic">${esc(s.topic || '—')}</div>
+          <div class="met-hist-sub">${esc(s.course)} · ${dateStr}${s.notes ? ' · ' + esc(s.notes) : ''}</div>
         </div>
         <div class="met-hist-mins">${s.mins}m</div>
         <button class="met-hist-del" onclick="metDeleteSession('${s.id}')" title="Eliminar">✕</button>
@@ -7001,8 +7278,8 @@ function _renderApuntesFilters() {
   const courseNames = [...new Set(APUNTES.map(a=>a.course).filter(Boolean))];
   el.innerHTML = `
     <button class="ap-filter-btn ${_apuntesFilter==='all'?'active':''}" onclick="apSetFilter('all')">Todos (${APUNTES.length})</button>
-    ${courseNames.map(c => `<button class="ap-filter-btn ${_apuntesFilter===c?'active':''}" onclick="apSetFilter('${CSS.escape(c)}')">${c} (${APUNTES.filter(a=>a.course===c).length})</button>`).join('')}
-    ${allTags.map(t => `<button class="ap-filter-btn ap-tag-btn ${_apuntesFilter===t?'active':''}" onclick="apSetFilter('${CSS.escape(t)}')">#${t}</button>`).join('')}
+    ${courseNames.map(c => `<button class="ap-filter-btn ${_apuntesFilter===c?'active':''}" onclick="apSetFilter('${esc(CSS.escape(c))}')">${esc(c)} (${APUNTES.filter(a=>a.course===c).length})</button>`).join('')}
+    ${allTags.map(t => `<button class="ap-filter-btn ap-tag-btn ${_apuntesFilter===t?'active':''}" onclick="apSetFilter('${esc(CSS.escape(t))}')">#${esc(t)}</button>`).join('')}
   `;
 }
 
@@ -7036,17 +7313,17 @@ function _buildApunteCard(a) {
   const hasCourse = a.course && COURSES.find(c=>c.name===a.course);
   const courseColor = hasCourse ? hasCourse.color : 'var(--t3)';
   const dateStr = a.date ? parseLocalDate(a.date).toLocaleDateString('es-PE',{day:'2-digit',month:'short'}) : '';
-  const tags = (a.tags||[]).slice(0,3).map(t => `<span class="ap-tag">#${t}</span>`).join('');
-  const analysisSnippet = a.analysis ? `<div class="ap-card-analysis-preview">${a.analysis.summary||''}</div>` : '';
+  const tags = (a.tags||[]).slice(0,3).map(t => `<span class="ap-tag">#${esc(t)}</span>`).join('');
+  const analysisSnippet = a.analysis ? `<div class="ap-card-analysis-preview">${esc(a.analysis.summary||'')}</div>` : '';
   const pendingBadge = !a.analysis ? '<span class="ap-pending-badge">Sin analizar</span>' : '<span class="ap-done-badge">✓ Analizado</span>';
 
   return `<div class="ap-card ${a.id===_activeApunteId?'ap-card-active':''}" id="apc-${a.id}" onclick="apOpenDetail('${a.id}')">
     <div class="ap-card-head">
       <span class="ap-card-ico">${typeIco}</span>
       <div class="ap-card-meta">
-        <div class="ap-card-name">${a.name}</div>
+        <div class="ap-card-name">${esc(a.name)}</div>
         <div class="ap-card-sub">
-          ${a.course ? `<span style="color:${courseColor};font-size:10px;font-weight:600">${a.course}</span>` : ''}
+          ${a.course ? `<span style="color:${courseColor};font-size:10px;font-weight:600">${esc(a.course)}</span>` : ''}
           <span style="color:var(--t3);font-size:10px">${dateStr}</span>
         </div>
       </div>
@@ -7237,11 +7514,11 @@ function apRenderFlashModal() {
       <div class="ap-flash-card ${s.flipped?'flipped':''}" onclick="apFlipCard()">
         <div class="ap-flash-front">
           <div class="ap-flash-hint">Pregunta — toca para ver respuesta</div>
-          <div class="ap-flash-question">${card?.q||'—'}</div>
+          <div class="ap-flash-question">${esc(card?.q||'—')}</div>
         </div>
         <div class="ap-flash-back">
           <div class="ap-flash-hint">Respuesta</div>
-          <div class="ap-flash-answer">${card?.a||'—'}</div>
+          <div class="ap-flash-answer">${esc(card?.a||'—')}</div>
         </div>
       </div>
 
@@ -7490,7 +7767,7 @@ async function _extractDOCXText(arrayBuffer, apunteId) {
 async function _extractPDFText(arrayBuffer, apunteId) {
   try {
     await cargarPdfJs();
-    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer, isEvalSupported:false }).promise;
     let text = '';
     const maxPages = Math.min(pdf.numPages, 40); // sube de 20 a 40 páginas
     for(let i=1; i<=maxPages; i++) {
@@ -7680,11 +7957,11 @@ function apOpenDetail(id) {
       <div style="flex:1;min-width:0">
         <div class="ap-detail-title" contenteditable="true"
           onblur="apRenameApunte('${id}',this.textContent)"
-          style="outline:none;cursor:text">${apunte.name}</div>
+          style="outline:none;cursor:text">${esc(apunte.name)}</div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:3px">
-          ${apunte.course?`<span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;background:${courseColor}22;color:${courseColor}">${apunte.course}</span>`:''}
+          ${apunte.course?`<span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;background:${courseColor}22;color:${courseColor}">${esc(apunte.course)}</span>`:''}
           ${apunte.pageCount?`<span class="ap-pages-badge">📄 ${apunte.pageCount}p</span>`:''}
-          ${(apunte.tags||[]).map(t=>`<span class="ap-tag">#${t}</span>`).join('')}
+          ${(apunte.tags||[]).map(t=>`<span class="ap-tag">#${esc(t)}</span>`).join('')}
         </div>
       </div>
       <button class="ap-action-btn" onclick="apAnalyze('${id}')" title="Analizar con IA" style="white-space:nowrap">
@@ -7722,40 +7999,40 @@ function apOpenDetail(id) {
     <div id="ap-panel-resumen-${id}">
       <div class="ap-analysis-block">
         <div class="ap-block-label">📋 Resumen</div>
-        <div class="ap-block-content">${an.summary||'—'}</div>
+        <div class="ap-block-content">${esc(an.summary||'—')}</div>
         <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap">
-          <span style="font-size:11px;color:var(--t3)">⏱ ${an.studyTime||'—'}h</span>
-          <span class="ap-difficulty-badge ap-diff-${an.difficulty||'medio'}">${an.difficulty||'—'}</span>
+          <span style="font-size:11px;color:var(--t3)">⏱ ${esc(an.studyTime||'—')}h</span>
+          <span class="ap-difficulty-badge ap-diff-${esc(an.difficulty||'medio')}">${esc(an.difficulty||'—')}</span>
         </div>
       </div>
       <div class="ap-analysis-block">
         <div class="ap-block-label">🎯 Temas principales</div>
         <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
-          ${(an.topics||[]).map(t=>`<span class="ap-topic-chip">${t}</span>`).join('')}
+          ${(an.topics||[]).map(t=>`<span class="ap-topic-chip">${esc(t)}</span>`).join('')}
         </div>
       </div>
       ${an.tables?.length?`<div class="ap-analysis-block">
         <div class="ap-block-label">📊 Tablas detectadas</div>
-        ${an.tables.map(t=>`<div class="ap-table-item"><span class="ap-table-ico">▦</span><span>${t}</span></div>`).join('')}
+        ${an.tables.map(t=>`<div class="ap-table-item"><span class="ap-table-ico">▦</span><span>${esc(t)}</span></div>`).join('')}
       </div>`:''}
       ${apunte.type==='img'&&an.ocrText?`<div class="ap-analysis-block">
         <div class="ap-block-label">🔍 Texto extraído (OCR)</div>
-        <div class="ap-ocr-block">${an.ocrText}</div>
+        <div class="ap-ocr-block">${esc(an.ocrText)}</div>
       </div>`:''}
       ${an.relatedTopics?.length?`<div class="ap-analysis-block">
         <div class="ap-block-label">🔗 Temas relacionados</div>
         <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
-          ${an.relatedTopics.map(t=>`<span class="ap-related-chip">${t}</span>`).join('')}
+          ${an.relatedTopics.map(t=>`<span class="ap-related-chip">${esc(t)}</span>`).join('')}
         </div>
       </div>`:''}
       ${an.toImprove?.length?`<div class="ap-analysis-block ap-improve-block">
         <div class="ap-block-label">🔧 Qué mejorar</div>
         ${an.toImprove.map(t=>`<div class="ap-improve-row">
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px">
-            <span class="ap-prio-badge ap-prio-${t.priority||'media'}">${t.priority||'media'}</span>
-            <span style="font-size:12.5px;font-weight:600;color:var(--t1)">${t.area}</span>
+            <span class="ap-prio-badge ap-prio-${esc(t.priority||'media')}">${esc(t.priority||'media')}</span>
+            <span style="font-size:12.5px;font-weight:600;color:var(--t1)">${esc(t.area)}</span>
           </div>
-          <div style="font-size:11.5px;color:var(--t2);padding-left:4px">${t.suggestion}</div>
+          <div style="font-size:11.5px;color:var(--t2);padding-left:4px">${esc(t.suggestion)}</div>
         </div>`).join('')}
       </div>`:''}
       <button class="met-start-btn" style="font-size:11.5px;margin-top:4px" onclick="apCreateStudyTask('${id}')">
@@ -7768,7 +8045,7 @@ function apOpenDetail(id) {
       ${an.keyFormulas?.length ? `
         <div class="ap-analysis-block">
           <div class="ap-block-label">📐 Fórmulas & conceptos clave</div>
-          ${an.keyFormulas.map(f=>`<div class="ap-formula-row"><span class="ap-formula-ico">⊞</span><span>${f}</span></div>`).join('')}
+          ${an.keyFormulas.map(f=>`<div class="ap-formula-row"><span class="ap-formula-ico">⊞</span><span>${esc(f)}</span></div>`).join('')}
         </div>` :
         `<div class="ap-empty" style="padding:24px">Sin fórmulas detectadas en este archivo.</div>`}
     </div>
@@ -7778,7 +8055,7 @@ function apOpenDetail(id) {
       ${an.examLikely?.length ? `
         <div class="ap-analysis-block">
           <div class="ap-block-label">📝 Preguntas probables de examen</div>
-          ${an.examLikely.map((q,i)=>`<div class="ap-exam-q"><span class="ap-q-num">${i+1}</span><span>${q}</span></div>`).join('')}
+          ${an.examLikely.map((q,i)=>`<div class="ap-exam-q"><span class="ap-q-num">${i+1}</span><span>${esc(q)}</span></div>`).join('')}
         </div>` :
         `<div class="ap-empty" style="padding:24px">Sin preguntas de examen detectadas.</div>`}
     </div>
@@ -7902,7 +8179,7 @@ async function apSendChat(id) {
   if(!_apChatHistory[id]) _apChatHistory[id] = [];
 
   // Burbuja del usuario
-  msgs.innerHTML += `<div class="ap-chat-bubble ap-chat-user">${q}</div>`;
+  msgs.innerHTML += `<div class="ap-chat-bubble ap-chat-user">${esc(q)}</div>`;
 
   // Burbuja IA — streaming con cursor parpadeante
   const aiId = 'ap-ai-' + Date.now();
@@ -7925,9 +8202,10 @@ async function apSendChat(id) {
     : _apChatHistory[id].slice(-10); // últimos 10 mensajes para no exceder tokens
 
   // Pinta la respuesta en la burbuja y la guarda en el historial
+  cargarDOMPurify().catch(() => {}); // sanea con DOMPurify en cuanto esté disponible
   const pintar = (texto, conCursor) => {
     const aiEl = document.getElementById(aiId);
-    if(aiEl) aiEl.innerHTML = texto.replace(/\n/g,'<br>') + (conCursor ? '<span class="ap-cursor">▋</span>' : '');
+    if(aiEl) aiEl.innerHTML = htmlRico(texto) + (conCursor ? '<span class="ap-cursor">▋</span>' : '');
     msgs.scrollTop = msgs.scrollHeight;
   };
 
