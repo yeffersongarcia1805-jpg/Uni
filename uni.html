@@ -2252,7 +2252,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
     </div>
     <div class="sim-row">
       <span class="sim-lbl">Meta que quiero</span>
-      <input type="number" class="sim-in" id="sim-target" min="11" max="20" value="14" oninput="runSim()">
+      <input type="number" class="sim-in" id="sim-target" min="12" max="20" value="14" oninput="runSim()">
       <span style="font-size:11px;color:var(--t3)">/20</span>
     </div>
     <div class="sim-row">
@@ -2326,7 +2326,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
       <div class="radar-wrap">
         <canvas id="radar-chart" role="img" aria-label="Gráfico radar de notas por curso"></canvas>
       </div>
-      <div style="font-size:10px;color:var(--t3);margin-top:8px;text-align:center">Escala 0–20 · Aprobación ≥ 11</div>
+      <div style="font-size:10px;color:var(--t3);margin-top:8px;text-align:center">Escala 0–20 · Aprobación ≥ 12</div>
     </div>
     <div class="card">
       <div class="card-head"><span class="card-title">Heatmap de estudio — últimas 4 semanas</span></div>
@@ -4232,7 +4232,8 @@ function renderDashboard(){
   if(upcoming.length && examEl && examName){
     const d = daysUntil(upcoming[0].date);
     examEl.textContent = d + 'd';
-    examName.textContent = upcoming[0].course;
+    const nextExam = upcoming[0];
+    examName.textContent = nextExam.course + (nextExam.time ? ' · ' + nextExam.time : '');
     examEl.className = 'sc-val ' + (d <= 5 ? 'c-red' : d <= 14 ? 'c-gold' : 'c-blue');
   } else if(examEl){
     examEl.textContent = '—'; if(examName) examName.textContent = 'Sin próximos exámenes';
@@ -4395,7 +4396,7 @@ function renderExams(){
       </div>
       <div class="exam-info">
         <div class="exam-name">${esc(e.course)} — ${esc(e.name)}</div>
-        <div class="exam-det">${esc(e.date)} · ${esc(e.room||'—')} · <span class="tag" style="background:${co}18;color:${co};font-size:9px;padding:1px 5px">${esc(e.tipo)}</span></div>
+        <div class="exam-det">${esc(e.date)}${e.time ? ' · ' + esc(e.time) : ''} · ${esc(e.room||'—')} · <span class="tag" style="background:${co}18;color:${co};font-size:9px;padding:1px 5px">${esc(e.tipo)}</span></div>
       </div>
       <button class="exam-del" onclick="openExamModal(${e.id})" title="Editar">✏</button>
       <button class="exam-del" onclick="deleteExam(${e.id})" title="Eliminar">✕</button>
@@ -4661,7 +4662,7 @@ function openExamMode(){
           </div>
           <div class="em-exam-info">
             <div class="em-exam-name">${esc(e.course)} — ${esc(e.name)}</div>
-            <div class="em-exam-det">${esc(e.tipo)}${e.room ? ' · ' + esc(e.room) : ''} · ${esc(e.date)}</div>
+            <div class="em-exam-det">${esc(e.tipo)}${e.room ? ' · ' + esc(e.room) : ''} · ${esc(e.date)}${e.time ? ' · ' + esc(e.time) : ''}</div>
           </div>
         </div>`;
       }).join('');
@@ -5634,7 +5635,7 @@ function runSim(){
   const msg = document.getElementById('sim-msg');
   if(!sel||!tgt||!res||!msg) return;
   const ci = parseInt(sel.value);
-  const target = parseFloat(tgt.value) || NOTA_MIN;
+  const target = Math.max(NOTA_MIN, parseFloat(tgt.value) || NOTA_MIN);
   const c = COURSES[ci];
   if(!c){ res.textContent = '—'; return; }
   const ts = c.teoria.filter(x => x !== null && x !== undefined && x !== '');
