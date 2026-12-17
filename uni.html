@@ -2965,7 +2965,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue);
   <div class="card">
     <div class="card-head"><span class="card-title">Backup & Restaurar datos</span></div>
     <div style="display:flex;flex-direction:column;gap:9px">
-      <div style="font-size:11.5px;color:var(--t2);line-height:1.6">Exporta todos tus datos (cursos, notas, tareas, exámenes, hábitos) a un archivo JSON. Impórtalo luego para restaurar todo sin perder nada.</div>
+      <div style="font-size:11.5px;color:var(--t2);line-height:1.6">Exporta todos tus datos (cursos, notas, tareas, exámenes, hábitos, apuntes, flashcards, asistencia, sesiones de estudio y metas) a un archivo JSON. Impórtalo luego para restaurar todo sin perder nada.</div>
       <div style="display:flex;gap:9px;flex-wrap:wrap">
         <button class="qa-btn" style="flex:1;min-width:140px" onclick="exportBackup()">⬇ Exportar JSON</button>
         <button class="qa-btn" style="flex:1;min-width:140px;background:var(--s1);border:1px solid var(--b1);color:var(--t2)" onclick="document.getElementById('backup-file-in').click()">⬆ Importar JSON</button>
@@ -3688,6 +3688,7 @@ function attInit(){
 function attSave(){
   localStorage.setItem('uni_att_log', JSON.stringify(ATT_LOG));
   localStorage.setItem('uni_att_cfg', JSON.stringify(ATT_CONFIG));
+  extrasCambiaron();
 }
 
 // Legacy ATTENDANCE kept for dashboard compatibility
@@ -5066,6 +5067,7 @@ function attRenderLog(){
 }
 
 function attDeleteLog(id){
+  if(!extrasBorrar('att:' + id)) return;
   ATT_LOG = ATT_LOG.filter(l => l.id !== id);
   attSave(); renderAttendance(); refreshNotifDot();
 }
@@ -6174,6 +6176,7 @@ function _fbStartSync(uid){
         showToast('Datos sincronizados desde la nube ☁', 'info', 2500);
       }
     }
+    _exAlRecibir(snap, uid);
   }, err => console.warn('Firestore listener error:', err));
 }
 
@@ -6225,7 +6228,7 @@ window.saveAll = async function(){
     _setSyncStatus('syncing', 'Sincronizando…');
     try {
       const payload = { STUDENT, COURSES, TASKS, EXAMS, SEMESTERS, ATTENDANCE, STUDY_H, HABITS, ts: Date.now() };
-      await window._fbSetDoc(window._fbDoc(window._fbUser.uid), payload);
+      await window._fbSetDoc(window._fbDoc(window._fbUser.uid), payload, { mergeFields: Object.keys(payload) });
       _setSyncStatus('ok', 'Guardado en nube');
     } catch(e){
       console.warn('Firestore write error:', e);
@@ -6272,7 +6275,8 @@ async function fbForceSave(){
   _setSyncStatus('syncing', 'Subiendo datos…');
   try {
     const payload = { STUDENT, COURSES, TASKS, EXAMS, SEMESTERS, ATTENDANCE, STUDY_H, HABITS, ts: Date.now() };
-    await window._fbSetDoc(window._fbDoc(window._fbUser.uid), payload);
+    await window._fbSetDoc(window._fbDoc(window._fbUser.uid), payload, { mergeFields: Object.keys(payload) });
+    if(!await subirExtras()){ showToast('Se subieron los cursos y tareas, pero no los apuntes ni la asistencia', 'warn', 5000); return; }
     _setSyncStatus('ok', 'Datos subidos ✓');
     showToast('Datos subidos a la nube ✓', 'ok');
   } catch(e){ showToast('Error al subir: ' + e.message, 'err', 4000); }
@@ -6285,6 +6289,7 @@ async function fbForceLoad(){
     const snap = await window._fbGetDoc(window._fbDoc(window._fbUser.uid));
     if(snap.exists()){
       _applyRemoteData(snap.data());
+      _exUnirRemoto(snap.data());
       _setSyncStatus('ok', 'Datos restaurados ✓');
       showToast('Datos descargados de la nube ✓', 'ok');
     } else {
@@ -6488,7 +6493,7 @@ function loadMetaTargets(){
   return null;
 }
 function saveMetaTargets(metas){
-  try { localStorage.setItem('uni_meta_targets', JSON.stringify(metas)); } catch(e){}
+  try { localStorage.setItem('uni_meta_targets', JSON.stringify(metas)); extrasCambiaron(); } catch(e){}
 }
 
 function getMetasDef(){
@@ -6803,7 +6808,7 @@ function applyTheme(){
         _setSyncStatus('syncing','Sincronizando…');
         try {
           const payload = { STUDENT, COURSES, TASKS, EXAMS, SEMESTERS, ATTENDANCE, STUDY_H, HABITS, ts: Date.now() };
-          await window._fbSetDoc(window._fbDoc(window._fbUser.uid), payload);
+          await window._fbSetDoc(window._fbDoc(window._fbUser.uid), payload, { mergeFields: Object.keys(payload) });
           _setSyncStatus('ok','Guardado en nube');
         } catch(e){ _setSyncStatus('ok','Solo local'); }
       }
@@ -6863,7 +6868,7 @@ function metLoadSessions(){
   try { MET_SESSIONS = JSON.parse(localStorage.getItem('uni_met_sessions') || '[]'); } catch(e){ MET_SESSIONS = []; }
 }
 function metSaveSessions(){
-  try { localStorage.setItem('uni_met_sessions', JSON.stringify(MET_SESSIONS)); } catch(e){}
+  try { localStorage.setItem('uni_met_sessions', JSON.stringify(MET_SESSIONS)); extrasCambiaron(); } catch(e){}
 }
 
 function renderMetodos(){
@@ -7036,6 +7041,7 @@ function metRenderHistorial(){
 }
 
 function metDeleteSession(id){
+  if(!extrasBorrar('met:' + id)) return;
   MET_SESSIONS = MET_SESSIONS.filter(s => s.id !== id);
   metSaveSessions(); metRenderHistorial(); metRenderStats();
 }
@@ -7105,9 +7111,10 @@ function metSaveManualSession(){
 
 function exportBackup(){
   const data = {
-    _uni_version: 'v5',
+    _uni_version: 'v6',
     _exported: new Date().toISOString(),
-    STUDENT, COURSES, TASKS, EXAMS, SEMESTERS, ATTENDANCE, STUDY_H, HABITS
+    STUDENT, COURSES, TASKS, EXAMS, SEMESTERS, ATTENDANCE, STUDY_H, HABITS,
+    EXTRAS: leerExtras()
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url  = URL.createObjectURL(blob);
@@ -7125,6 +7132,8 @@ function importBackup(input){
     try {
       const data = JSON.parse(e.target.result);
       if(!data._uni_version){ showToast('Archivo no válido', 'err'); return; }
+      if(!confirm('Los cursos, notas, tareas y hábitos de este equipo se cambiarán por los del respaldo.' + (data.EXTRAS ? ' Los apuntes, flashcards, asistencia, sesiones de estudio y metas del respaldo se sumarán a los que ya tienes.' : '') + ' ¿Continuar?')) return;
+      if(data.EXTRAS) _exImportar(data.EXTRAS);
       if(data.STUDENT)    STUDENT    = data.STUDENT;
       if(data.COURSES)    COURSES    = data.COURSES;
       if(data.TASKS)      TASKS      = data.TASKS;
@@ -7191,14 +7200,21 @@ let _activeApunteId = null;
 function _debounce(fn, ms) {
   let t; return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
 }
-const _saveApuntesDebounced = _debounce(() => {
-  try { localStorage.setItem('uni_apuntes', JSON.stringify(APUNTES)); } catch(e){}
-}, 400);
+let _apuntesSinVolcar = false;
+function volcarApuntes() {
+  if(!_apuntesSinVolcar) return;
+  try { localStorage.setItem('uni_apuntes', JSON.stringify(APUNTES)); }
+  catch(e){ showToast('No hay espacio para guardar los apuntes en este equipo', 'err', 5000); return; }
+  _apuntesSinVolcar = false;
+  extrasCambiaron();
+}
+const _saveApuntesDebounced = _debounce(volcarApuntes, 400);
 
 function loadApuntes() {
+  volcarApuntes(); if(_apuntesSinVolcar) return;
   try { APUNTES = JSON.parse(localStorage.getItem('uni_apuntes') || '[]'); } catch(e){ APUNTES = []; }
 }
-function saveApuntes() { _saveApuntesDebounced(); }
+function saveApuntes() { _apuntesSinVolcar = true; _saveApuntesDebounced(); }
 
 // Filtro memoizado — evita re-filtrar si nada cambió
 let _apuntesCached = null, _apuntesCacheKey = '';
@@ -7363,8 +7379,300 @@ function _loadFlashcards(){
   try { _apFlashcards = JSON.parse(localStorage.getItem('uni_flashcards')||'{}'); } catch(e){ _apFlashcards={}; }
 }
 function _saveFlashcards(){
-  try { localStorage.setItem('uni_flashcards', JSON.stringify(_apFlashcards)); } catch(e){}
+  try { localStorage.setItem('uni_flashcards', JSON.stringify(_apFlashcards)); extrasCambiaron(); } catch(e){}
 }
+function apBorrarMazo(id){
+  if(!confirm('¿Borrar todas las flashcards de este archivo?')) return;
+  if(!extrasBorrar('fc:' + id)) return;
+  delete _apFlashcards[id]; _saveFlashcards(); apOpenDetail(id);
+}
+
+// <extras>
+function extrasVacios() {
+  return {apuntes: [], flashcards: {}, att_log: [], att_cfg: {}, met_sessions: [], meta_targets: null, marcas: {}};
+}
+
+function nombreExtra(k) {
+  return !['__proto__', 'constructor', 'prototype'].includes(String(k));
+}
+
+function normalizarExtras(x) {
+  const r = extrasVacios();
+  try {
+    // Copia profunda de los datos JSON, sin nombres peligrosos.
+    const d = JSON.parse(JSON.stringify(x, (k, v) => nombreExtra(k) ? v : undefined));
+    const objeto = v => v && typeof v === 'object' && !Array.isArray(v);
+    if (!objeto(d)) return r;
+    for (const campo of ['apuntes', 'att_log', 'met_sessions']) {
+      if (Array.isArray(d[campo])) r[campo] = d[campo].filter(v =>
+        objeto(v) && (typeof v.id === 'string' || Number.isFinite(v.id)) && nombreExtra(v.id));
+    }
+    for (const [campo, valido] of [
+      ['flashcards', Array.isArray],
+      ['att_cfg', Number.isFinite],
+      ['marcas', m => Array.isArray(m) && m.length === 2 && Number.isFinite(m[0]) &&
+        m[0] >= 0 && (m[1] === 0 || m[1] === 1)]
+    ]) {
+      if (objeto(d[campo])) for (const [k, v] of Object.entries(d[campo]))
+        if (valido(v)) r[campo][k] = v;
+    }
+    if (Array.isArray(d.meta_targets)) r.meta_targets = d.meta_targets;
+  } catch { /* Entrada no serializable. */ }
+  return r;
+}
+
+function extrasAMapa(x) {
+  const d = normalizarExtras(x), m = new Map();
+  for (const [p, lista] of [['ap:', d.apuntes], ['att:', d.att_log], ['met:', d.met_sessions]])
+    for (const v of lista) m.set(p + v.id, v);
+  for (const [p, grupo] of [['fc:', d.flashcards], ['cfg:', d.att_cfg]])
+    for (const [k, v] of Object.entries(grupo)) m.set(p + k, v);
+  if (d.meta_targets !== null) m.set('metas', d.meta_targets);
+  return m;
+}
+
+function mapaAExtras(mapa, marcas) {
+  const r = extrasVacios();
+  r.marcas = marcas || {};
+  for (const k of [...mapa.keys()].sort()) {
+    const v = mapa.get(k);
+    const i = k.indexOf(':') + 1, nombre = k.slice(i);
+    if (!nombreExtra(nombre)) continue;
+    if (k === 'metas') r.meta_targets = v;
+    else switch (k.slice(0, i)) {
+      case 'ap:': r.apuntes.push(v); break;
+      case 'att:': r.att_log.push(v); break;
+      case 'met:': r.met_sessions.push(v); break;
+      case 'fc:': r.flashcards[nombre] = v; break;
+      case 'cfg:': r.att_cfg[nombre] = v; break;
+    }
+  }
+  // A igual fecha, el orden estable conserva el orden de las claves.
+  const fecha = v => String(v.date ?? '');
+  const comparar = (a, b) => fecha(a) < fecha(b) ? -1 : fecha(a) > fecha(b) ? 1 : 0;
+  r.apuntes.sort((a, b) => comparar(b, a));
+  r.att_log.sort(comparar);
+  r.met_sessions.sort(comparar);
+  return normalizarExtras(r);
+}
+
+function textoCanonico(v) {
+  if (Array.isArray(v)) return '[' + v.map(x => textoCanonico(x) ?? 'null').join(',') + ']';
+  if (!v || typeof v !== 'object') return JSON.stringify(v);
+  return '{' + Object.keys(v).sort().filter(k => v[k] !== undefined)
+    .map(k => JSON.stringify(k) + ':' + textoCanonico(v[k])).join(',') + '}';
+}
+
+// Huella corta del texto recortado: solo se recupera de otro equipo si es el mismo texto.
+function huellaTexto(t) {
+  let h = 2166136261;
+  for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619);
+  return t.length + ':' + (h >>> 0).toString(36);
+}
+
+function unirExtras(a, b) {
+  const A = normalizarExtras(a).marcas, B = normalizarExtras(b).marcas;
+  const x = extrasAMapa(a), y = extrasAMapa(b), m = new Map(), marcas = {};
+  const claves = new Set([...x.keys(), ...y.keys(), ...Object.keys(A), ...Object.keys(B)]);
+  for (const k of [...claves].sort()) {
+    const p = Object.hasOwn(A, k) ? A[k] : [0, 0];
+    const q = Object.hasOwn(B, k) ? B[k] : [0, 0];
+    const orden = p[0] - q[0] || p[1] - q[1];
+    const marca = orden >= 0 ? p : q;
+    if (marca[0] || marca[1]) marcas[k] = marca;
+    if (marca[1]) continue;
+    let v = x.get(k), otro = y.get(k);
+    // En un empate, el límite predeterminado cede ante cualquier valor manual.
+    const peso = dato => k.startsWith('cfg:') && dato === 18 ? '' : textoCanonico(dato);
+    if (v === undefined || (otro !== undefined && (orden < 0 || (!orden && peso(otro) > peso(v)))))
+      [v, otro] = [otro, v];
+    if (v === undefined) continue;
+    if (k.startsWith('ap:') && v.textoSoloLocal && otro?.text && v.textoSoloLocal === huellaTexto(otro.text)) {
+      v.text = otro.text;
+      delete v.textoSoloLocal;
+    }
+    m.set(k, v);
+  }
+  return mapaAExtras(m, marcas);
+}
+
+function marcarCambios(antes, ahora, ts) {
+  const previas = normalizarExtras(antes).marcas, marcas = normalizarExtras(ahora).marcas;
+  const previo = extrasAMapa(antes);
+  for (const [k, v] of extrasAMapa(ahora)) {
+    if (!previo.has(k) && k.startsWith('cfg:') && v === 18) continue;
+    if (textoCanonico(v) !== textoCanonico(previo.get(k)))
+      marcas[k] = [Math.max(ts, Math.max(previas[k]?.[0] ?? 0, marcas[k]?.[0] ?? 0) + 1), 0];
+  }
+  return marcas;
+}
+
+function marcarBorrado(marcas, clave, ts) {
+  const r = normalizarExtras({marcas}).marcas;
+  if (nombreExtra(clave)) r[clave] = [Math.max(ts, (r[clave]?.[0] ?? 0) + 1), 1];
+  return r;
+}
+
+function huellaExtras(x) {
+  return textoCanonico(mapaAExtras(extrasAMapa(x), x?.marcas));
+}
+
+function extrasParaNube(x, maxBytes) {
+  const d = mapaAExtras(extrasAMapa(x), x?.marcas);
+  const encoder = new TextEncoder();
+  const bytes = v => encoder.encode(textoCanonico(v)).length;
+  let total = bytes(d);
+  // Solo cambia el tamaño del apunte editado.
+  for (let i = d.apuntes.length - 1; total > maxBytes && i >= 0; i--) {
+    const v = d.apuntes[i];
+    if (!v.text) continue;
+    total -= bytes(v);
+    v.textoSoloLocal = huellaTexto(v.text);
+    v.text = '';
+    total += bytes(v);
+  }
+  return {texto: total > maxBytes ? null : textoCanonico(d),
+    recortados: d.apuntes.filter(v => v.textoSoloLocal).length};
+}
+// </extras>
+
+// ── Extras: apuntes, flashcards, asistencia, métodos y metas en el respaldo y la nube ──
+// Viajan en el campo EXTRAS_JSON del mismo documento. Siempre se UNEN; nunca se reemplazan.
+let _exBase = null, _exTimer = null, _exCola = Promise.resolve(), _exPendiente = false, _exAvisado = false, _exFallos = 0;
+
+function _exJson(clave, def){
+  try { const v = JSON.parse(localStorage.getItem(clave)); return v == null ? def : v; } catch(e){ return def; }
+}
+function leerExtras(){
+  volcarApuntes();
+  return normalizarExtras({
+    apuntes: _apuntesSinVolcar ? APUNTES : _exJson('uni_apuntes', []), flashcards: _exJson('uni_flashcards', {}),
+    att_log: _exJson('uni_att_log', []), att_cfg: _exJson('uni_att_cfg', {}),
+    met_sessions: _exJson('uni_met_sessions', []), meta_targets: _exJson('uni_meta_targets', null),
+    marcas: _exJson('uni_extras_marcas', {})
+  });
+}
+// Guarda el resultado de una unión. Todo o nada: si no hay espacio, deja lo que había y lanza.
+function escribirExtras(x){
+  if(_apuntesSinVolcar) throw new Error('hay apuntes sin guardar en este equipo');
+  const nuevo = {
+    uni_apuntes: x.apuntes, uni_flashcards: x.flashcards, uni_att_log: x.att_log, uni_att_cfg: x.att_cfg,
+    uni_met_sessions: x.met_sessions, uni_extras_marcas: x.marcas
+  };
+  if(x.meta_targets) nuevo.uni_meta_targets = x.meta_targets;
+  const previo = Object.keys(nuevo).map(k => [k, localStorage.getItem(k)]);
+  try {
+    for(const k in nuevo) localStorage.setItem(k, JSON.stringify(nuevo[k]));
+  } catch(e){
+    previo.forEach(([k]) => localStorage.removeItem(k));
+    previo.forEach(([k, v]) => { if(v !== null) localStorage.setItem(k, v); });
+    showToast('No hay espacio en este equipo para los datos de la nube. No se cambió nada.', 'err', 5000);
+    throw e;
+  }
+  _exBase = normalizarExtras(x); // copia: APUNTES comparte objetos con x
+  // Se conservan los objetos en uso: un análisis de IA en curso guarda una referencia a su apunte.
+  const enUso = new Map(APUNTES.map(a => [String(a.id), a]));
+  APUNTES = x.apuntes.map(n => {
+    const v = enUso.get(String(n.id)); if(!v) return n;
+    Object.keys(v).forEach(k => { if(!(k in n)) delete v[k]; });
+    return Object.assign(v, n);
+  });
+  _invalidateApuntesCache(); _loadFlashcards(); attInit(); metLoadSessions();
+  const activa = document.querySelector('.main.active')?.id.replace('page-', '');
+  const foco = document.activeElement;
+  const ocupado = _apFlashSession || document.querySelector('.modal-overlay:not(.hidden),.modal-bg.show') ||
+    (foco && foco.matches('input,textarea,select,[contenteditable="true"]'));
+  if(!ocupado && ['apuntes','asistencia','metodos','habitos'].includes(activa)) renderPage(activa);
+}
+// Lo llama cada guardado hecho por el usuario: anota qué cambió y cuándo, y programa la subida.
+function extrasCambiaron(){
+  const ahora = leerExtras();
+  ahora.marcas = marcarCambios(_exBase || ahora, ahora, Date.now());
+  try { localStorage.setItem('uni_extras_marcas', JSON.stringify(ahora.marcas)); } catch(e){ console.warn('Marcas sin guardar:', e); }
+  _exBase = ahora;
+  _exProgramar();
+}
+// Anota el borrado antes de borrar; si no se puede anotar, no hay que borrar (volvería desde la nube).
+function extrasBorrar(clave){
+  try { localStorage.setItem('uni_extras_marcas', JSON.stringify(marcarBorrado(_exJson('uni_extras_marcas', {}), clave, Date.now()))); return true; }
+  catch(e){ showToast('No hay espacio en este equipo para registrar el borrado. No se borró nada.', 'err', 5000); return false; }
+}
+function _exProgramar(espera = 2000){
+  _exPendiente = true;
+  clearTimeout(_exTimer); _exTimer = setTimeout(subirExtras, espera);
+}
+function _exUnirRemoto(d){
+  const local = leerExtras();
+  let remoto = null;
+  try { if(d.EXTRAS_JSON) remoto = JSON.parse(d.EXTRAS_JSON); } catch(e){ console.warn('Extras remotos ilegibles:', e); }
+  if(!remoto) return local;
+  const union = unirExtras(local, remoto);
+  if(huellaExtras(union) !== huellaExtras(local)) escribirExtras(union);
+  return union;
+}
+// Firestore admite 1 MiB por documento; el resto se calcula con holgura (un número corto ocupa 8 bytes).
+function _exVersionNube(x, d){
+  const { EXTRAS_JSON, ...resto } = d;
+  return extrasParaNube(x, 900000 - 4 * new TextEncoder().encode(JSON.stringify(resto)).length);
+}
+function _exFaltaSubir(v, d){
+  return v.texto !== d.EXTRAS_JSON && !(!d.EXTRAS_JSON && v.texto === huellaExtras(extrasVacios()));
+}
+// Devuelve true si la nube ya tiene todo. Las subidas van de una en una.
+function subirExtras(){
+  clearTimeout(_exTimer); _exTimer = null;
+  return (_exCola = _exCola.then(_exSubir));
+}
+async function _exSubir(){
+  const uid = window._fbUser?.uid;
+  if(!uid || !window._fbGetDoc || !window._fbSetDoc) return false;
+  try {
+    if(!navigator.onLine) throw new Error('sin conexión');
+    const ref = window._fbDoc(uid);
+    const snap = await window._fbGetDoc(ref);
+    if(window._fbUser?.uid !== uid) return false;
+    const d = snap.exists() ? snap.data() : {};
+    const v = _exVersionNube(_exUnirRemoto(d), d);
+    if(v.texto === null) throw new Error('los apuntes no caben en la nube');
+    _exPendiente = false;
+    if(_exFaltaSubir(v, d)) await window._fbSetDoc(ref, { EXTRAS_JSON: v.texto }, { merge: true });
+    _exFallos = 0;
+    if(v.recortados && !_exAvisado){
+      _exAvisado = true;
+      showToast(`El texto de ${v.recortados} apunte(s) no cabe en la nube y queda solo en este equipo. Usa Exportar JSON para respaldarlo.`, 'warn', 7000);
+    }
+    return true;
+  } catch(e){
+    console.warn('Apuntes sin subir:', e);
+    _exPendiente = true; _exFallos++;
+    _setSyncStatus('ok', 'Apuntes sin subir');
+    if(navigator.onLine && !_exTimer) _exProgramar(Math.min(2000 * 4 ** _exFallos, 3600000));
+    return false;
+  }
+}
+// En cada aviso de la nube, sin mirar la hora general: cada dato lleva la suya.
+function _exAlRecibir(snap, uid){
+  if(window._fbUser?.uid !== uid) return;
+  try {
+    const d = snap.exists() ? snap.data() : {};
+    const falta = _exFaltaSubir(_exVersionNube(_exUnirRemoto(d), d), d);
+    if(!_exTimer && (falta || _exPendiente))
+      _exProgramar(Math.min(2000 * 4 ** _exFallos, 3600000)); // espera creciente: un rechazo también genera un aviso
+  } catch(e){ console.warn('Extras de la nube sin aplicar:', e); }
+}
+// Un respaldo importado gana en los conflictos y recupera lo borrado; lo que no trae se conserva.
+function _exImportar(x){
+  const local = leerExtras(), ts = Date.now(), resp = normalizarExtras(x);
+  // De sus marcas solo valen los borrados de algo que aquí tampoco está.
+  const propios = extrasAMapa(local);
+  resp.marcas = Object.fromEntries(Object.entries(resp.marcas).filter(([k, m]) => m[1] && !propios.has(k)));
+  for(const k of extrasAMapa(resp).keys()) resp.marcas[k] = [Math.max(ts, (local.marcas[k]?.[0] || 0) + 1), 0];
+  escribirExtras(unirExtras(local, resp));
+  _exProgramar();
+}
+window.addEventListener('online', () => { if(_exPendiente) subirExtras(); });
+window.addEventListener('pagehide', volcarApuntes);
+_exBase = leerExtras();
 
 // Generar flashcards desde el análisis existente (0 llamadas a API)
 function apGenerateFlashcards(id) {
@@ -8096,7 +8404,7 @@ function apOpenDetail(id) {
             ✦ Generar con IA (10 tarjetas)
           </button>
         </div>
-        ${hasFlash?`<button class="qa-btn" style="background:var(--danger-dim);border:1px solid rgba(255,85,85,.2);color:var(--danger);font-size:11px" onclick="if(confirm('¿Borrar todas las flashcards de este archivo?')){delete _apFlashcards['${id}'];_saveFlashcards();apOpenDetail('${id}')}">Borrar mazo</button>`:''}
+        ${hasFlash?`<button class="qa-btn" style="background:var(--danger-dim);border:1px solid rgba(255,85,85,.2);color:var(--danger);font-size:11px" onclick="apBorrarMazo('${id}')">Borrar mazo</button>`:''}
       </div>
     </div>
 
@@ -8239,6 +8547,7 @@ async function apSendChat(id) {
 // ── CRUD ───────────────────────────────────────────────────────────
 function apDelete(id) {
   if(!confirm('¿Eliminar este archivo?')) return;
+  if(!extrasBorrar('ap:' + id)) return;
   APUNTES = APUNTES.filter(a=>a.id!==id);
   if(_activeApunteId===id) { _activeApunteId=null; const p=document.getElementById('ap-detail-panel'); if(p) p.innerHTML='<div class="ap-empty" style="margin-top:40px">Selecciona un archivo</div>'; }
   _invalidateApuntesCache();

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'uni-ucsm-v10';
+const CACHE_NAME = 'uni-ucsm-v11';
 const BASE = '/Uni/';
 
 // Archivos estáticos a cachear al instalar
